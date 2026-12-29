@@ -27,6 +27,9 @@ export const authApi = {
 
   adminLogin: (username: string, password: string) =>
     api.post<{ token: string; name: string; role: string }>('/api/auth/admin/login', { username, password }),
+
+  updateProfile: (email: string, name: string, phone: string, address: string) =>
+    api.put<AuthResponse>('/api/auth/profile', { email, name, phone, address }),
 };
 
 /* ── Bookings ──────────────────────────────────────────────────────────── */

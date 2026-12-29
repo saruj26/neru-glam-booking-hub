@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Sparkles, MapPin, Phone, Mail, Clock, ArrowRight, Heart } from 'lucide-react';
+import neruLogo from '@/assets/neru-logo.png';
 
 const InstagramIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
@@ -82,15 +83,9 @@ const Footer = () => (
 
         {/* Brand */}
         <div className="sm:col-span-2 lg:col-span-1">
-          <div className="flex items-center gap-2.5 mb-5">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6,#D4A53F)' }}>
-              <Sparkles size={15} className="text-white" />
-            </div>
-            <div className="leading-none">
-              <span className="block font-bold text-white text-base">Neru Beauty</span>
-              <span className="block text-[9px] text-white/40 tracking-[0.25em] uppercase mt-0.5">Premium Salon</span>
-            </div>
-          </div>
+          <Link to="/" className="inline-block mb-5 rounded-2xl bg-white px-4 py-2.5 shadow-md">
+            <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
+          </Link>
           <p className="text-gray-400 text-sm leading-relaxed mb-6 max-w-xs">
             Your destination for premium makeup artistry and personalised beauty experiences for every special occasion.
           </p>

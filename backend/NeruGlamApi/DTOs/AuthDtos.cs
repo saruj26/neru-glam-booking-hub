@@ -18,6 +18,13 @@ public record AdminLoginRequest(
     string Password
 );
 
+public record UpdateProfileRequest(
+    string Email,
+    string Name,
+    string Phone,
+    string Address
+);
+
 public record AuthResponse(
     string Token,
     string Name,

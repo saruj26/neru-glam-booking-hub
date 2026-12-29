@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { Menu, X, Sparkles, CalendarCheck } from 'lucide-react';
+import { Menu, X, CalendarCheck } from 'lucide-react';
+import neruLogo from '@/assets/neru-logo.png';
 
 const navLinks = [
   { to: '/',             label: 'Home'        },
@@ -15,6 +16,7 @@ const Header = () => {
   const [isOpen,   setIsOpen]   = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const isLoggedIn = Boolean(localStorage.getItem('neru-customer-auth'));
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 20);
@@ -38,17 +40,11 @@ const Header = () => {
 
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 group flex-shrink-0">
-            <div className="relative w-9 h-9">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neru-purple via-purple-500 to-neru-gold flex items-center justify-center shadow-md group-hover:shadow-neru-purple/40 group-hover:scale-105 transition-all duration-200">
-                <Sparkles size={16} className="text-white" />
-              </div>
-            </div>
-            <div className="leading-none">
-              <span className="block text-[18px] font-bold tracking-tight" style={{ color: '#6D28D9', fontFamily: "'Playfair Display', serif" }}>
-                Neru <span className="text-neru-gold">Beauty</span>
-              </span>
-              <span className="block text-[9px] tracking-[0.25em] uppercase text-gray-400 mt-0.5">Premium Salon</span>
-            </div>
+            <img
+              src={neruLogo}
+              alt="Neru Beauty – Premium Salon"
+              className="h-11 sm:h-12 w-auto group-hover:scale-[1.03] transition-transform duration-200"
+            />
           </Link>
 
           {/* Desktop nav */}
@@ -81,10 +77,10 @@ const Header = () => {
           {/* CTA */}
           <div className="hidden lg:flex items-center gap-3">
             <Link
-              to="/login"
+              to={isLoggedIn ? "/dashboard" : "/login"}
               className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-neru-purple transition-colors duration-200"
             >
-              Login
+              {isLoggedIn ? "My Dashboard" : "Login"}
             </Link>
             <Link
               to="/booking"
@@ -135,10 +131,10 @@ const Header = () => {
           })}
           <div className="pt-3 flex flex-col gap-2">
             <Link
-              to="/login"
+              to={isLoggedIn ? "/dashboard" : "/login"}
               className="w-full py-3 text-sm font-medium text-center text-gray-600 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all"
             >
-              Login / Register
+              {isLoggedIn ? "My Dashboard" : "Login / Register"}
             </Link>
             <Link
               to="/booking"

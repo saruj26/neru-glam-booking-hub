@@ -65,6 +65,9 @@ export default {
 				},
 				neru: {
 					purple: "#8B5CF6",
+					rose: "#E91E63",
+					burgundy: "#831843",
+					coral: "#F97316",
 					pink: "#FFDEE2",
 					gold: "#D4A53F",
 					darkGray: "#403E43",

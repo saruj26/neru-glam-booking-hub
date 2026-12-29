@@ -118,57 +118,57 @@
 
 /* ─── Dashboard Dark Mode ─────────────────────────────────────────── */
 [data-theme="dark"] .bg-white {
-  background-color: #1a1a2e !important;
+  background-color: #1F1219 !important;
 }
 [data-theme="dark"] .bg-white\/80,
 [data-theme="dark"] .bg-white\/95 {
-  background-color: rgba(18, 18, 35, 0.95) !important;
+  background-color: rgba(31, 18, 25, 0.95) !important;
 }
 [data-theme="dark"] .border-gray-50,
 [data-theme="dark"] .border-gray-100 {
-  border-color: #2d2d45 !important;
+  border-color: #3A2230 !important;
 }
 [data-theme="dark"] .border-gray-200 {
-  border-color: #383858 !important;
+  border-color: #4A2C3C !important;
 }
 [data-theme="dark"] .text-neru-darkGray {
-  color: #e2e8f0 !important;
+  color: #F5EDF1 !important;
 }
 [data-theme="dark"] .text-gray-700 {
-  color: #c0c9d8 !important;
+  color: #E3D6DD !important;
 }
 [data-theme="dark"] .text-gray-600 {
-  color: #94a3b8 !important;
+  color: #C4B3BC !important;
 }
 [data-theme="dark"] .text-gray-500 {
-  color: #7e8fa3 !important;
+  color: #B4A3AC !important;
 }
 [data-theme="dark"] .text-gray-400 {
-  color: #5d6d7e !important;
+  color: #8F7D87 !important;
 }
 [data-theme="dark"] .bg-gray-50 {
-  background-color: #22223a !important;
+  background-color: #28161F !important;
 }
 [data-theme="dark"] .bg-gray-100 {
-  background-color: #2a2a42 !important;
+  background-color: #301A25 !important;
 }
 [data-theme="dark"] .bg-gray-200 {
-  background-color: #333350 !important;
+  background-color: #3A2230 !important;
 }
 [data-theme="dark"] .hover\:bg-gray-50:hover,
 [data-theme="dark"] .hover\:bg-gray-100:hover {
-  background-color: #2a2a42 !important;
+  background-color: #301A25 !important;
 }
 [data-theme="dark"] .hover\:bg-gray-200:hover {
-  background-color: #383858 !important;
+  background-color: #4A2C3C !important;
 }
 [data-theme="dark"] input,
 [data-theme="dark"] textarea {
-  color: #e2e8f0 !important;
+  color: #F5EDF1 !important;
 }
 [data-theme="dark"] input::placeholder,
 [data-theme="dark"] textarea::placeholder {
-  color: #5d6d7e !important;
+  color: #8F7D87 !important;
 }
 [data-theme="dark"] .bg-amber-50 {
   background-color: rgba(180, 120, 20, 0.22) !important;
@@ -210,4 +210,116 @@
 }
 [data-theme="dark"] .bg-red-100 {
   background-color: rgba(160, 40, 40, 0.3) !important;
+}
+
+[data-theme="dark"] .bg-orange-50 {
+  background-color: rgba(249, 115, 22, 0.16) !important;
+}
+[data-theme="dark"] .bg-sky-50 {
+  background-color: rgba(14, 116, 180, 0.2) !important;
+}
+[data-theme="dark"] .bg-rose-50,
+[data-theme="dark"] .bg-rose-50\/60 {
+  background-color: rgba(233, 30, 99, 0.14) !important;
+}
+
+/* ─── Customer Portal design tokens ───────────────────────────────── */
+.neru-portal {
+  --np-pink: #E91E63;
+  --np-orange: #F97316;
+  --np-burgundy: #831843;
+  --np-bg: #FFF7F8;
+  --np-card: #FFFFFF;
+  --np-text: #29212A;
+  --np-muted: #6B7280;
+  --np-border: #F3DCE5;
+  --np-soft: #FFF0F5;
+  --np-thead: #FDEEF3;
+  --np-gradient: linear-gradient(135deg, #E91E63 0%, #F97316 100%);
+  --np-sidebar: linear-gradient(180deg, #831843 0%, #BE185D 34%, #E91E63 70%, #F97316 100%);
+  --np-avatar: linear-gradient(135deg, #FB923C 0%, #F97316 100%);
+  --np-shadow: 0 4px 18px -6px rgba(233, 30, 99, 0.16);
+  --np-shadow-lg: 0 14px 34px -12px rgba(233, 30, 99, 0.38);
+  font-family: 'Poppins', 'Inter', sans-serif;
+  color: var(--np-text);
+  background: var(--np-bg);
+}
+.neru-portal[data-theme="dark"] {
+  --np-bg: #140B10;
+  --np-card: #1F1219;
+  --np-text: #F5EDF1;
+  --np-muted: #B4A3AC;
+  --np-border: #3A2230;
+  --np-soft: #2A1520;
+  --np-thead: #2A1520;
+  --np-sidebar: linear-gradient(180deg, #3B0A1E 0%, #831843 42%, #BE185D 78%, #C2410C 100%);
+  --np-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.55);
+  --np-shadow-lg: 0 14px 34px -12px rgba(0, 0, 0, 0.6);
+}
+/* Body font for the portal — beats the global "p, span, div, button { Lato }" rule */
+.neru-portal :is(p, span, div, button, a, td, th, li, label, input, textarea, select) {
+  font-family: 'Poppins', 'Inter', sans-serif;
+}
+.neru-portal .np-heading,
+.neru-portal :is(h1, h2, h3, h4) {
+  font-family: 'Playfair Display', serif;
+}
+.neru-portal :focus-visible {
+  outline: 2px solid var(--np-pink);
+  outline-offset: 2px;
+}
+.neru-portal .np-sidebar :focus-visible,
+.neru-portal .np-on-gradient :focus-visible {
+  outline-color: #fff;
+}
+
+@layer components {
+  .np-heading {
+    font-family: 'Playfair Display', serif;
+    color: var(--np-text);
+  }
+  .np-card {
+    background: var(--np-card);
+    border: 1px solid var(--np-border);
+    border-radius: 20px;
+    box-shadow: var(--np-shadow);
+  }
+  .np-btn-primary {
+    background: var(--np-gradient);
+    color: #fff;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 18px -8px rgba(233, 30, 99, 0.6);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  .np-btn-primary:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px -10px rgba(233, 30, 99, 0.7);
+  }
+  .np-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 9999px;
+    background: var(--np-card);
+    border: 1px solid var(--np-border);
+    color: var(--np-text);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .np-icon-btn:hover {
+    background: var(--np-soft);
+    color: var(--np-pink);
+  }
+  .np-link {
+    color: var(--np-pink);
+    font-weight: 600;
+  }
+  .np-muted {
+    color: var(--np-muted);
+  }
 }

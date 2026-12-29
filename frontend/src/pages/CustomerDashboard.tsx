@@ -37,14 +37,20 @@ import {
   Package,
   Image,
   Lightbulb,
+  Flower2,
+  Armchair,
+  ListOrdered,
 } from "lucide-react";
+import neruLogo from '@/assets/neru-logo-rose.png';
+import neruIcon from '@/assets/neru-icon-rose.png';
+import { SpaIllustration, LeafSprig, CalendarIllustration } from '@/components/customer/PortalArt';
 import type { ServiceData } from "@/components/admin/ServiceForm";
 import {
   getActiveTipsAsync,
   formatDate,
   type BeautyTip,
 } from "@/lib/tipsUtils";
-import { bookingsApi, offersApi } from "@/lib/apiService";
+import { bookingsApi, offersApi, authApi } from "@/lib/apiService";
 import type { StoredBooking, Offer } from "@/lib/paymentUtils";
 
 /* ─── Service seed (fallback when admin page not yet visited) ────── */
@@ -294,7 +300,7 @@ const STATUS_LABEL: Record<string, string> = {
 const BADGE_CLS: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700",
   pending_payment: "bg-orange-50 text-orange-700",
-  partially_paid: "bg-indigo-50 text-indigo-700",
+  partially_paid: "bg-sky-50 text-sky-700",
   confirmed: "bg-blue-50 text-blue-700",
   completed: "bg-emerald-50 text-emerald-700",
   cancelled: "bg-red-50 text-red-600",
@@ -302,7 +308,7 @@ const BADGE_CLS: Record<string, string> = {
 const DOT_CLS: Record<string, string> = {
   pending: "bg-amber-400",
   pending_payment: "bg-orange-400",
-  partially_paid: "bg-indigo-400",
+  partially_paid: "bg-sky-400",
   confirmed: "bg-blue-400",
   completed: "bg-emerald-500",
   cancelled: "bg-red-400",
@@ -324,7 +330,7 @@ const StatusBadge = ({ status }: { status: string }) => {
 const NOTIF_ICON: Record<string, { icon: typeof CheckCircle; cls: string }> = {
   confirmation: { icon: CheckCircle, cls: "bg-emerald-100 text-emerald-600" },
   reminder: { icon: Clock, cls: "bg-amber-100 text-amber-600" },
-  offer: { icon: Tag, cls: "bg-purple-100 text-purple-600" },
+  offer: { icon: Tag, cls: "bg-rose-100 text-rose-600" },
   announcement: { icon: MessageSquare, cls: "bg-blue-100 text-blue-600" },
   points: { icon: Star, cls: "bg-pink-100 text-pink-600" },
 };
@@ -333,7 +339,7 @@ const NOTIF_ICON: Record<string, { icon: typeof CheckCircle; cls: string }> = {
 const NAV = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "bookings", label: "My Bookings", icon: Calendar },
-  { id: "services", label: "Our Services", icon: Package },
+  { id: "services", label: "Our Services", icon: Flower2 },
   { id: "offers", label: "Offers & Deals", icon: Tag },
   { id: "loyalty", label: "Loyalty Rewards", icon: Award },
   { id: "recommended", label: "Recommended", icon: Sparkles },
@@ -351,113 +357,140 @@ const SVC_TABS = [
   { key: "other", label: "Other" },
 ] as const;
 
-const SIDEBAR_BG =
-  "linear-gradient(180deg,#2D1B69 0%,#5B21B6 45%,#7C3AED 80%,#8B5CF6 100%)";
+/* ─── Shared section header (calendar icon + title + action link) ─── */
+function SectionHeader({
+  icon: Icon,
+  title,
+  action,
+  onAction,
+}: {
+  icon: typeof Calendar;
+  title: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 mb-4">
+      <h3 className="np-heading text-xl sm:text-[22px] font-bold flex items-center gap-2.5">
+        <Icon size={22} strokeWidth={1.8} style={{ color: "var(--np-pink)" }} />
+        {title}
+      </h3>
+      {action && onAction && (
+        <button
+          onClick={onAction}
+          className="np-link text-sm inline-flex items-center gap-1 rounded-lg px-1 hover:gap-1.5 transition-all"
+        >
+          {action} <ChevronRight size={16} />
+        </button>
+      )}
+    </div>
+  );
+}
 
-/* ─── Desktop Sidebar Nav ────────────────────────────────────────── */
+/* ─── Sidebar Nav (full on desktop & drawer, icon rail on tablet) ─── */
 function SidebarNav({
   active,
   onNav,
   user,
   onSignOut,
   unread,
+  compact = false,
 }: {
   active: string;
   onNav: (id: string) => void;
   user: { name: string; initials: string; level: string };
   onSignOut: () => void;
   unread: number;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex flex-col h-full py-6">
-      <div className="flex items-center gap-3 px-6 mb-8">
+    <div className="np-sidebar relative flex flex-col h-full py-5 overflow-hidden">
+      {/* subtle floral decoration */}
+      <LeafSprig className="pointer-events-none absolute -bottom-4 -left-6 w-44 h-44 text-white/10" />
+
+      {/* Logo */}
+      <div className={compact ? "px-3 mb-6" : "px-5 mb-6"}>
         <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{
-            background: "rgba(212,165,63,0.25)",
-            border: "1.5px solid rgba(212,165,63,0.5)",
-          }}
+          className="rounded-2xl shadow-lg flex items-center justify-center"
+          style={{ background: "#fff", padding: compact ? "6px" : "10px 14px" }}
         >
-          <Sparkles size={16} className="text-amber-300" />
+          <img
+            src={compact ? neruIcon : neruLogo}
+            alt="Neru Beauty – Premium Salon"
+            className={compact ? "w-10 h-10 object-contain" : "w-full h-auto max-h-[78px] object-contain"}
+          />
         </div>
-        <div className="leading-none">
-          <p
-            className="text-white font-bold"
-            style={{ fontFamily: "'Playfair Display',serif" }}
-          >
-            Neru Beauty
-          </p>
-          <p className="text-white/40 text-[9px] tracking-[0.2em] uppercase mt-0.5">
+        {!compact && (
+          <p className="text-white/85 text-[10px] font-semibold tracking-[0.32em] uppercase mt-3.5 text-center">
             Customer Portal
           </p>
-        </div>
+        )}
       </div>
 
-      <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
+      {/* Navigation */}
+      <nav aria-label="Customer portal" className="relative flex-1 px-3 space-y-1 overflow-y-auto">
         {NAV.map(({ id, label, icon: Icon }) => {
           const isActive = active === id;
           return (
             <button
               key={id}
               onClick={() => onNav(id)}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group ${
+              title={compact ? label : undefined}
+              aria-label={compact ? label : undefined}
+              aria-current={isActive ? "page" : undefined}
+              className={`relative w-full flex items-center ${compact ? "justify-center h-11" : "gap-3 px-4 py-2.5"} rounded-xl text-[14px] font-medium transition-all duration-200 ${
                 isActive
-                  ? "text-white shadow-lg"
-                  : "text-white/55 hover:text-white hover:bg-white/10"
+                  ? "text-white bg-white/20 ring-1 ring-white/30 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.25)]"
+                  : "text-white/85 hover:text-white hover:bg-white/10"
               }`}
-              style={
-                isActive
-                  ? {
-                      background: "rgba(255,255,255,0.18)",
-                      boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-                    }
-                  : {}
-              }
             >
-              <Icon
-                size={16}
-                className={
-                  isActive
-                    ? "text-amber-300"
-                    : "text-white/40 group-hover:text-white/70"
-                }
-              />
-              {label}
-              {id === "notifications" && unread > 0 && (
-                <span className="ml-auto w-5 h-5 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">
-                  {unread}
-                </span>
-              )}
+              <Icon size={18} strokeWidth={1.8} className="text-white flex-shrink-0" />
+              {!compact && <span className="truncate">{label}</span>}
+              {id === "notifications" &&
+                unread > 0 &&
+                (compact ? (
+                  <span className="absolute top-2 right-3 w-2 h-2 rounded-full" style={{ background: "#fff" }} />
+                ) : (
+                  <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center" style={{ background: "#fff", color: "#E91E63" }}>
+                    {unread}
+                  </span>
+                ))}
             </button>
           );
         })}
       </nav>
 
-      <div className="px-4 mt-4 space-y-3">
-        <div
-          className="flex items-center gap-3 px-3 py-3 rounded-xl"
-          style={{ background: "rgba(255,255,255,0.1)" }}
-        >
+      {/* Profile + sign out */}
+      <div className={`relative mt-4 space-y-2 ${compact ? "px-3" : "px-4"}`}>
+        {compact ? (
           <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-            style={{ background: "linear-gradient(135deg,#D4A53F,#F59E0B)" }}
+            className="mx-auto w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white ring-2 ring-white/40"
+            style={{ background: "var(--np-avatar)" }}
+            title={user.name}
           >
             {user.initials}
           </div>
-          <div className="min-w-0">
-            <p className="text-white text-xs font-semibold truncate">
-              {user.name}
-            </p>
-            <p className="text-white/40 text-[10px] truncate">
-              {user.level} Member
-            </p>
+        ) : (
+          <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-white/10 ring-1 ring-white/15">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 ring-2 ring-white/40"
+              style={{ background: "var(--np-avatar)" }}
+            >
+              {user.initials}
+            </div>
+            <div className="min-w-0">
+              <p className="text-white text-[13px] font-semibold truncate">{user.name}</p>
+              <p className="text-white/70 text-[11px] truncate">{user.level} Member</p>
+            </div>
           </div>
-        </div>
+        )}
         <button
           onClick={onSignOut}
-          className="flex items-center gap-2 w-full px-3 py-2 rounded-xl text-white/50 hover:text-white hover:bg-white/10 transition-all text-xs"
+          title={compact ? "Sign Out" : undefined}
+          aria-label={compact ? "Sign Out" : undefined}
+          className={`flex items-center ${compact ? "justify-center h-10" : "gap-3 px-4 py-2.5"} w-full rounded-xl text-white/85 hover:text-white hover:bg-white/10 transition-all text-[14px] font-medium`}
         >
-          <LogOut size={13} /> Sign Out
+          <LogOut size={18} strokeWidth={1.8} /> {!compact && "Sign Out"}
         </button>
       </div>
     </div>
@@ -474,7 +507,7 @@ const CustomerDashboard = () => {
   }, [navigate]);
 
   /* ── Current user from localStorage ── */
-  const currentUser: AuthUser = useMemo(() => {
+  const [currentUser, setCurrentUser] = useState<AuthUser>(() => {
     try {
       const raw = localStorage.getItem("neru-customer-auth");
       if (raw) return JSON.parse(raw) as AuthUser;
@@ -490,7 +523,7 @@ const CustomerDashboard = () => {
       pointsForNext: 500,
       nextLevel: "Gold",
     };
-  }, []);
+  });
   const userInitials = getInitials(currentUser.name);
   const firstName = currentUser.name.split(" ")[0];
 
@@ -587,6 +620,8 @@ const CustomerDashboard = () => {
   const mainRef = useRef<HTMLElement>(null);
   const desktopNotifRef = useRef<HTMLDivElement>(null);
   const desktopProfileRef = useRef<HTMLDivElement>(null);
+  const mobileNotifRef = useRef<HTMLDivElement>(null);
+  const mobileProfileRef = useRef<HTMLDivElement>(null);
 
   /* ── Scroll effect ── */
   useEffect(() => {
@@ -605,16 +640,15 @@ const CustomerDashboard = () => {
   /* ── Desktop click-outside ── */
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
-      if (
-        desktopNotifRef.current &&
-        !desktopNotifRef.current.contains(e.target as Node)
-      )
-        setShowNotifPanel(false);
-      if (
-        desktopProfileRef.current &&
-        !desktopProfileRef.current.contains(e.target as Node)
-      )
-        setShowProfileMenu(false);
+      const target    = e.target as Node;
+      const inNotif =
+        (desktopNotifRef.current?.contains(target) ?? false) ||
+        (mobileNotifRef.current?.contains(target) ?? false);
+      const inProfile =
+        (desktopProfileRef.current?.contains(target) ?? false) ||
+        (mobileProfileRef.current?.contains(target) ?? false);
+      if (!inNotif)                setShowNotifPanel(false);
+      if (!inProfile && !inNotif) setShowProfileMenu(false);
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
@@ -650,6 +684,7 @@ const CustomerDashboard = () => {
   const nav = (id: string) => {
     setSection(id);
     setMenuOpen(false);
+    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   /* ── Shared notification panel content ─────────────────────────── */
@@ -661,7 +696,7 @@ const CustomerDashboard = () => {
           {unread > 0 && (
             <button
               onClick={() => setReadIds(NOTIFS.map((n) => n.id))}
-              className="text-[11px] font-semibold text-neru-purple hover:underline"
+              className="text-[11px] font-semibold text-neru-rose hover:underline"
             >
               Mark all read
             </button>
@@ -687,7 +722,7 @@ const CustomerDashboard = () => {
                 setShowNotifPanel(false);
                 nav("notifications");
               }}
-              className={`flex gap-3 p-3 rounded-xl cursor-pointer transition-all ${isRead ? "bg-gray-50 hover:bg-gray-100" : "bg-purple-50/60 border border-neru-purple/10 hover:bg-purple-50"}`}
+              className={`flex gap-3 p-3 rounded-xl cursor-pointer transition-all ${isRead ? "bg-gray-50 hover:bg-gray-100" : "bg-rose-50/60 border border-neru-rose/10 hover:bg-rose-50"}`}
             >
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${cfg.cls}`}
@@ -709,7 +744,7 @@ const CustomerDashboard = () => {
                 </p>
               </div>
               {!isRead && (
-                <span className="w-2 h-2 rounded-full bg-neru-purple flex-shrink-0 mt-1" />
+                <span className="w-2 h-2 rounded-full bg-neru-rose flex-shrink-0 mt-1" />
               )}
             </div>
           );
@@ -720,7 +755,7 @@ const CustomerDashboard = () => {
           setShowNotifPanel(false);
           nav("notifications");
         }}
-        className="w-full mt-3 py-2.5 rounded-xl text-xs font-semibold text-neru-purple bg-neru-purple/8 hover:bg-neru-purple/15 transition-colors flex items-center justify-center gap-1.5"
+        className="w-full mt-3 py-2.5 rounded-xl text-xs font-semibold text-neru-rose bg-neru-rose/8 hover:bg-neru-rose/15 transition-colors flex items-center justify-center gap-1.5"
       >
         View All Notifications <ChevronRight size={12} />
       </button>
@@ -734,7 +769,7 @@ const CustomerDashboard = () => {
         <div className="flex items-center gap-3">
           <div
             className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0"
-            style={{ background: "linear-gradient(135deg,#D4A53F,#F59E0B)" }}
+            style={{ background: "var(--np-avatar)" }}
           >
             {userInitials}
           </div>
@@ -752,7 +787,7 @@ const CustomerDashboard = () => {
             <Crown size={9} />
             {currentUser.level}
           </span>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full text-purple-700 bg-purple-50">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full text-rose-700 bg-rose-50">
             {currentUser.points.toLocaleString()} pts
           </span>
         </div>
@@ -806,7 +841,7 @@ const CustomerDashboard = () => {
           onClick={action}
           className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors text-left"
         >
-          <Icon size={14} className="text-neru-purple" />
+          <Icon size={14} className="text-neru-rose" />
           {label}
         </button>
       ))}
@@ -828,258 +863,306 @@ const CustomerDashboard = () => {
      SECTION RENDERERS
   ══════════════════════════════════════════════════════════════════ */
 
+  /* Service image lookup — bookings only store the service name, so we
+     match it against the service catalogue to show a thumbnail. */
+  const serviceImage = (name: string) =>
+    allServices.find((s) => s.title.toLowerCase() === name.toLowerCase())?.image;
+
+  const STAT_CARDS = [
+    {
+      label: "Total Bookings",
+      value: realBookings.length,
+      sub: "All time",
+      icon: Calendar,
+      color: "#E91E63",
+      bg: "#FFE4EE",
+      border: "#FBCFE0",
+      darkBg: "rgba(233,30,99,0.14)",
+    },
+    {
+      label: "Active Bookings",
+      value: activeBookings.length,
+      sub: "Pending / Upcoming",
+      icon: Clock,
+      color: "#F97316",
+      bg: "#FFEDDC",
+      border: "#FED7B5",
+      darkBg: "rgba(249,115,22,0.14)",
+    },
+    {
+      label: "Completed Services",
+      value: completedCount,
+      sub: "Successfully done",
+      icon: CheckCircle,
+      color: "#10B981",
+      bg: "#DCF5EA",
+      border: "#BBEBD5",
+      darkBg: "rgba(16,185,129,0.14)",
+    },
+    {
+      label: "Active Offers",
+      value: activeOffers.length,
+      sub: "Claim before expiry",
+      icon: Gift,
+      color: "#F43F5E",
+      bg: "#FFE4E6",
+      border: "#FECDD3",
+      darkBg: "rgba(244,63,94,0.14)",
+    },
+  ];
+
   const renderOverview = () => (
-    <div className="space-y-6">
-      {/* Welcome banner */}
-      <div
-        className="rounded-2xl p-6 lg:p-8 relative overflow-hidden"
-        style={{
-          background:
-            "linear-gradient(135deg,#3B0764 0%,#6D28D9 50%,#7C3AED 80%,#B45309 100%)",
-        }}
+    <div className="space-y-8">
+      {/* ── Welcome banner ─────────────────────────────────────────── */}
+      <section
+        aria-label="Welcome"
+        className="np-on-gradient relative overflow-hidden rounded-[20px]"
+        style={{ background: "var(--np-gradient)", boxShadow: "var(--np-shadow-lg)" }}
       >
         <div
-          className="absolute -top-20 -right-20 w-72 h-72 rounded-full opacity-10"
-          style={{ background: "radial-gradient(circle,#FCD34D,transparent)" }}
+          className="absolute -top-24 -left-16 w-72 h-72 rounded-full pointer-events-none"
+          style={{ background: "radial-gradient(circle,rgba(255,255,255,0.18),transparent 70%)" }}
         />
-        <div
-          className="absolute -bottom-16 -left-10 w-56 h-56 rounded-full opacity-10"
-          style={{ background: "radial-gradient(circle,#F9A8D4,transparent)" }}
-        />
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <div
-                className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm"
-                style={{
-                  background: "linear-gradient(135deg,#D4A53F,#F59E0B)",
-                }}
-              >
-                {userInitials}
-              </div>
-              <div>
-                <p className="text-amber-300 text-xs font-semibold uppercase tracking-wider">
-                  Welcome Back
-                </p>
-                <h2
-                  className="text-white font-bold text-xl"
-                  style={{ fontFamily: "'Playfair Display',serif" }}
-                >
-                  {currentUser.name}
-                </h2>
-              </div>
+        <SpaIllustration className="hidden md:block absolute right-0 bottom-0 h-full w-[62%] max-w-[600px] pointer-events-none" />
+
+        <div className="relative z-10 p-6 sm:p-8 md:max-w-[58%]">
+          <div className="flex items-center gap-4">
+            <div
+              className="w-14 h-14 rounded-full flex items-center justify-center font-bold text-lg text-white flex-shrink-0 ring-4 ring-white/30 shadow-lg"
+              style={{ background: "var(--np-avatar)" }}
+            >
+              {userInitials}
             </div>
-            <p className="text-purple-200 text-sm">
-              Ready for your next beauty transformation? ✨
-            </p>
+            <div className="min-w-0">
+              <p className="np-heading !text-white text-lg sm:text-xl font-semibold leading-tight">
+                Welcome Back,
+              </p>
+              <h2 className="np-heading !text-white text-2xl sm:text-[30px] font-bold leading-tight break-words">
+                {currentUser.name}
+              </h2>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <p className="text-white/95 text-[15px] mt-4">
+            Ready for your next beauty transformation? ✨
+          </p>
+          <div className="flex flex-wrap gap-3 mt-6">
             <Link
               to="/booking"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-neru-darkGray hover:opacity-90 transition-all shadow-lg"
-              style={{ background: "linear-gradient(135deg,#D4A53F,#F59E0B)" }}
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all"
+              style={{ background: "#fff", color: "#E91E63" }}
             >
-              <Calendar size={14} /> Book Now
+              <Calendar size={16} /> Book Now
             </Link>
             <button
               onClick={() => nav("services")}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-white/15 hover:bg-white/25 transition-all"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold text-white bg-white/20 hover:bg-white/30 ring-1 ring-white/35 transition-all"
             >
-              <Package size={14} /> Services
+              <Flower2 size={16} /> Our Services
             </button>
             <Link
               to="/contact"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-white/15 hover:bg-white/25 transition-all"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold text-white bg-white/20 hover:bg-white/30 ring-1 ring-white/35 transition-all"
             >
-              <Phone size={14} /> Contact
+              <Phone size={16} /> Contact Us
             </Link>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          {
-            label: "Total Bookings",
-            value: realBookings.length,
-            sub: "All time",
-            icon: CalendarCheck,
-            grad: "linear-gradient(135deg,#4C1D95,#7C3AED)",
-          },
-          {
-            label: "Active Bookings",
-            value: activeBookings.length,
-            sub: "Pending / Upcoming",
-            icon: Clock,
-            grad: "linear-gradient(135deg,#B45309,#D97706)",
-          },
-          {
-            label: "Completed Services",
-            value: completedCount,
-            sub: "Successfully done",
-            icon: CheckCircle,
-            grad: "linear-gradient(135deg,#065F46,#059669)",
-          },
-          {
-            label: "Active Offers",
-            value: activeOffers.length,
-            sub: "Claim before expiry",
-            icon: Gift,
-            grad: "linear-gradient(135deg,#BE185D,#EC4899)",
-          },
-        ].map(({ label, value, sub, icon: Icon, grad }) => (
+      {/* ── Stats ──────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
+        {STAT_CARDS.map(({ label, value, sub, icon: Icon, color, bg, border, darkBg }) => (
           <div
             key={label}
-            className="rounded-2xl p-3.5 text-white shadow-lg hover:-translate-y-0.5 hover:shadow-xl transition-all duration-200"
-            style={{ background: grad }}
+            className="relative overflow-hidden rounded-[20px] p-5 min-h-[124px] flex items-center gap-4 transition-all duration-200 hover:-translate-y-1"
+            style={{
+              background: isDark ? darkBg : bg,
+              border: `1px solid ${isDark ? "var(--np-border)" : border}`,
+              boxShadow: "var(--np-shadow)",
+            }}
           >
-            <div className="flex items-start justify-between mb-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-white/20">
-                <Icon size={15} />
-              </div>
-              <TrendingUp size={12} className="opacity-60" />
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
+              style={{ background: isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.75)" }}
+            >
+              <Icon size={24} strokeWidth={1.8} style={{ color }} />
             </div>
-            <p className="text-xl font-extrabold">{value}</p>
-            <p className="text-xs font-semibold opacity-90 mt-0.5">{label}</p>
-            <p className="text-[10px] opacity-60">{sub}</p>
+            <div className="relative z-10 min-w-0">
+              <p className="text-[30px] font-bold leading-none" style={{ color: "var(--np-text)" }}>
+                {value}
+              </p>
+              <p className="text-[14px] font-semibold mt-1.5 leading-snug" style={{ color: "var(--np-text)" }}>
+                {label}
+              </p>
+              <p className="text-xs np-muted mt-0.5">{sub}</p>
+            </div>
+            <Icon
+              aria-hidden="true"
+              size={58}
+              strokeWidth={1.4}
+              className="absolute -right-1 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color, opacity: 0.16 }}
+            />
           </div>
         ))}
       </div>
 
-      {/* Upcoming appointments */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h3
-            className="font-bold text-neru-darkGray text-lg"
-            style={{ fontFamily: "'Playfair Display',serif" }}
-          >
-            Upcoming Appointments
-          </h3>
-          <button
-            onClick={() => nav("bookings")}
-            className="text-neru-purple text-sm font-medium hover:underline flex items-center gap-1"
-          >
-            View all <ChevronRight size={14} />
-          </button>
-        </div>
+      {/* ── Upcoming appointments ──────────────────────────────────── */}
+      <section>
+        <SectionHeader
+          icon={Calendar}
+          title="Upcoming Appointments"
+          action="View all"
+          onAction={() => nav("bookings")}
+        />
         {activeBookings.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center border border-gray-100">
-            <Calendar size={32} className="text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-400 text-sm">
-              No upcoming appointments.{" "}
-              <button
-                onClick={() => nav("bookings")}
-                className="text-neru-purple font-medium hover:underline"
-              >
-                Book one now!
-              </button>
+          <div className="np-card relative overflow-hidden px-6 py-8 text-center">
+            <LeafSprig className="hidden sm:block absolute -left-3 -bottom-3 w-28 h-28 text-pink-300/40 pointer-events-none" />
+            <LeafSprig className="hidden sm:block absolute -right-3 -bottom-3 w-28 h-28 text-pink-300/40 -scale-x-100 pointer-events-none" />
+            <CalendarIllustration className="mx-auto w-20 h-20" />
+            <p className="mt-3 text-base font-medium" style={{ color: "var(--np-text)" }}>
+              No upcoming appointments.
             </p>
+            <Link
+              to="/booking"
+              className="np-btn-primary inline-flex items-center gap-2 h-10 px-5 mt-4"
+            >
+              <Calendar size={16} /> Book one now!
+            </Link>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
-            {activeBookings.slice(0, 2).map((b) => (
-              <div
-                key={b.bookingId ?? b.id}
-                className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <div>
-                    <p className="font-bold text-neru-darkGray text-sm">
-                      {b.service.name}
-                    </p>
-                    <p className="text-gray-400 text-xs mt-0.5">#{b.id}</p>
+          <div className="grid md:grid-cols-2 gap-4">
+            {activeBookings.slice(0, 2).map((b) => {
+              const img = serviceImage(b.service.name);
+              return (
+                <article
+                  key={b.bookingId ?? b.id}
+                  className="np-card p-4 flex gap-4 transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  {img ? (
+                    <img
+                      src={img}
+                      alt=""
+                      loading="lazy"
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover flex-shrink-0"
+                    />
+                  ) : (
+                    <div
+                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: "var(--np-soft)" }}
+                    >
+                      <Flower2 size={28} strokeWidth={1.6} style={{ color: "var(--np-pink)" }} />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-[15px] leading-snug" style={{ color: "var(--np-text)" }}>
+                        {b.service.name}
+                      </p>
+                      <StatusBadge status={b.status} />
+                    </div>
+                    <p className="text-xs np-muted mt-0.5">#{b.id}</p>
+                    <div className="mt-2.5 space-y-1 text-[13px] np-muted">
+                      <p className="flex items-center gap-2">
+                        <Calendar size={14} style={{ color: "var(--np-pink)" }} />
+                        {b.date}
+                        <span aria-hidden="true">·</span>
+                        <Clock size={14} style={{ color: "var(--np-orange)" }} />
+                        {b.time}
+                      </p>
+                      <p className="flex items-center gap-2">
+                        <Tag size={14} style={{ color: "var(--np-pink)" }} />₹
+                        {b.pricing.finalPrice.toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => nav("bookings")}
+                      className="np-link text-[13px] mt-2.5 inline-flex items-center gap-1 rounded"
+                    >
+                      Manage booking <ChevronRight size={14} />
+                    </button>
                   </div>
-                  <StatusBadge status={b.status} />
-                </div>
-                <div className="space-y-1.5 text-xs text-gray-500">
-                  <div className="flex items-center gap-2">
-                    <Calendar size={12} className="text-neru-purple" />
-                    {b.date} · {b.time}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Tag size={12} className="text-neru-purple" />₹
-                    {b.pricing.finalPrice.toLocaleString()}
-                  </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Recent bookings table */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h3
-            className="font-bold text-neru-darkGray text-lg"
-            style={{ fontFamily: "'Playfair Display',serif" }}
-          >
-            Recent Bookings
-          </h3>
-          <button
-            onClick={() => nav("bookings")}
-            className="text-neru-purple text-sm font-medium hover:underline flex items-center gap-1"
-          >
-            Full history <ChevronRight size={14} />
-          </button>
-        </div>
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      {/* ── Recent bookings ────────────────────────────────────────── */}
+      <section>
+        <SectionHeader
+          icon={ListOrdered}
+          title="Recent Bookings"
+          action="Full history"
+          onAction={() => nav("bookings")}
+        />
+        <div className="np-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-50">
-                  <th className="text-left px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider">
-                    Service
-                  </th>
-                  <th className="text-left px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider hidden sm:table-cell">
-                    Date
-                  </th>
-                  <th className="text-left px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="text-right px-5 py-3 text-xs font-bold text-gray-400 uppercase tracking-wider hidden md:table-cell">
-                    Amount
-                  </th>
+              <thead style={{ background: "var(--np-thead)" }}>
+                <tr>
+                  {[
+                    { h: "Service", cls: "text-left" },
+                    { h: "Date", cls: "text-left hidden sm:table-cell" },
+                    { h: "Status", cls: "text-left" },
+                    { h: "Amount", cls: "text-right" },
+                  ].map(({ h, cls }) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className={`${cls} px-5 py-3.5 text-xs font-semibold uppercase tracking-wider`}
+                      style={{ color: "var(--np-text)" }}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {realBookings.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={4}
-                      className="px-5 py-8 text-center text-gray-400 text-sm"
-                    >
-                      No bookings yet.{" "}
-                      <Link
-                        to="/booking"
-                        className="text-neru-purple font-semibold hover:underline"
-                      >
-                        Book your first appointment →
-                      </Link>
+                    <td colSpan={4} className="px-5 py-8">
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">
+                        <div
+                          className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                          style={{ background: "var(--np-soft)" }}
+                        >
+                          <Armchair size={28} strokeWidth={1.6} style={{ color: "var(--np-pink)" }} />
+                        </div>
+                        <div>
+                          <p style={{ color: "var(--np-text)" }}>No bookings yet.</p>
+                          <Link
+                            to="/booking"
+                            className="np-link underline underline-offset-4 inline-flex items-center gap-1 mt-0.5 rounded"
+                          >
+                            Book your first appointment <ChevronRight size={14} />
+                          </Link>
+                        </div>
+                      </div>
                     </td>
                   </tr>
                 ) : (
-                  realBookings.slice(0, 4).map((b, i) => (
+                  realBookings.slice(0, 4).map((b) => (
                     <tr
                       key={b.bookingId ?? b.id}
-                      className={`hover:bg-gray-50 transition-colors ${i < 3 ? "border-b border-gray-50" : ""}`}
+                      className="transition-colors hover:bg-[var(--np-soft)]"
+                      style={{ borderTop: "1px solid var(--np-border)" }}
                     >
                       <td className="px-5 py-4">
-                        <p className="font-semibold text-neru-darkGray text-xs">
+                        <p className="font-semibold text-[13px]" style={{ color: "var(--np-text)" }}>
                           {b.service.name}
                         </p>
-                        <p className="text-gray-400 text-[10px] mt-0.5">
+                        <p className="np-muted text-[11px] mt-0.5">
                           #{b.id}
+                          <span className="sm:hidden"> · {b.date}</span>
                         </p>
                       </td>
-                      <td className="px-5 py-4 text-gray-500 text-xs hidden sm:table-cell">
-                        {b.date}
-                      </td>
+                      <td className="px-5 py-4 np-muted text-[13px] hidden sm:table-cell">{b.date}</td>
                       <td className="px-5 py-4">
                         <StatusBadge status={b.status} />
                       </td>
-                      <td className="px-5 py-4 text-right text-xs font-semibold text-neru-darkGray hidden md:table-cell">
+                      <td className="px-5 py-4 text-right text-[13px] font-semibold whitespace-nowrap" style={{ color: "var(--np-text)" }}>
                         ₹{b.pricing.finalPrice.toLocaleString()}
                       </td>
                     </tr>
@@ -1089,54 +1172,55 @@ const CustomerDashboard = () => {
             </table>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Loyalty snapshot */}
-      <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+      {/* ── Loyalty snapshot ───────────────────────────────────────── */}
+      <section className="np-card p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Crown size={18} className="text-amber-500" />
-            <span className="font-bold text-neru-darkGray">
-              {currentUser.level} Member
-            </span>
+            <Crown size={20} strokeWidth={1.8} style={{ color: "var(--np-orange)" }} />
+            <span className="np-heading font-bold text-lg">{currentUser.level} Member</span>
           </div>
           <button
             onClick={() => nav("loyalty")}
-            className="text-neru-purple text-sm font-medium hover:underline flex items-center gap-1"
+            className="np-link text-sm inline-flex items-center gap-1 rounded"
           >
-            Details <ChevronRight size={14} />
+            Details <ChevronRight size={16} />
           </button>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div>
-            <p className="text-2xl font-extrabold text-neru-purple">
+            <p
+              className="text-[28px] font-bold leading-none bg-clip-text text-transparent"
+              style={{ backgroundImage: "var(--np-gradient)" }}
+            >
               {currentUser.points.toLocaleString()}
             </p>
-            <p className="text-xs text-gray-400">Loyalty Points</p>
+            <p className="text-xs np-muted mt-1">Loyalty Points</p>
           </div>
           <div className="flex-1">
-            <div className="flex justify-between text-xs text-gray-400 mb-1">
+            <div className="flex justify-between text-xs np-muted mb-1.5">
               <span>Progress to {currentUser.nextLevel}</span>
               <span>
                 {currentUser.points}/{currentUser.pointsForNext}
               </span>
             </div>
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-2.5 rounded-full overflow-hidden" style={{ background: "var(--np-soft)" }}>
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
                   width: `${Math.min((currentUser.points / currentUser.pointsForNext) * 100, 100)}%`,
-                  background: "linear-gradient(90deg,#7C3AED,#D4A53F)",
+                  background: "var(--np-gradient)",
                 }}
               />
             </div>
-            <p className="text-[10px] text-gray-400 mt-1">
-              {currentUser.pointsForNext - currentUser.points} more points to
-              reach {currentUser.nextLevel}
+            <p className="text-[11px] np-muted mt-1.5">
+              {Math.max(currentUser.pointsForNext - currentUser.points, 0)} more points to reach{" "}
+              {currentUser.nextLevel}
             </p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 
@@ -1163,7 +1247,7 @@ const CustomerDashboard = () => {
             value={bSearch}
             onChange={(e) => setBSearch(e.target.value)}
             placeholder="Search by service or booking ID…"
-            className="w-full pl-10 pr-4 h-11 rounded-xl border border-gray-200 bg-white text-sm text-neru-darkGray placeholder-gray-400 focus:outline-none focus:border-neru-purple/40 focus:ring-2 focus:ring-neru-purple/10 transition-all"
+            className="w-full pl-10 pr-4 h-11 rounded-xl border border-gray-200 bg-white text-sm text-neru-darkGray placeholder-gray-400 focus:outline-none focus:border-neru-rose/40 focus:ring-2 focus:ring-neru-rose/10 transition-all"
           />
         </div>
         <div className="flex gap-1.5 bg-white border border-gray-200 rounded-xl p-1 flex-shrink-0">
@@ -1174,7 +1258,7 @@ const CustomerDashboard = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${bTab === t ? "text-white shadow-sm" : "text-gray-500 hover:text-gray-700"}`}
               style={
                 bTab === t
-                  ? { background: "linear-gradient(135deg,#7C3AED,#8B5CF6)" }
+                  ? { background: "linear-gradient(135deg,#E91E63,#F97316)" }
                   : {}
               }
             >
@@ -1210,7 +1294,7 @@ const CustomerDashboard = () => {
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1.5 text-xs text-gray-500">
                     <div className="flex items-center gap-1.5">
-                      <Calendar size={11} className="text-neru-purple" />
+                      <Calendar size={11} className="text-neru-rose" />
                       <span>
                         Booked:{" "}
                         {b.createdAt
@@ -1219,15 +1303,15 @@ const CustomerDashboard = () => {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CalendarCheck size={11} className="text-neru-purple" />
+                      <CalendarCheck size={11} className="text-neru-rose" />
                       <span>Appt: {b.date}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Clock size={11} className="text-neru-purple" />
+                      <Clock size={11} className="text-neru-rose" />
                       <span>{b.time}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <User size={11} className="text-neru-purple" />
+                      <User size={11} className="text-neru-rose" />
                       <span>TBA</span>
                     </div>
                   </div>
@@ -1244,7 +1328,7 @@ const CustomerDashboard = () => {
                           description: `${b.service.name} on ${b.date} at ${b.time}. Amount: ₹${b.pricing.finalPrice.toLocaleString()}`,
                         })
                       }
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-neru-purple bg-neru-purple/8 hover:bg-neru-purple/15 transition-colors"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-neru-rose bg-neru-rose/8 hover:bg-neru-rose/15 transition-colors"
                     >
                       View Details
                     </button>
@@ -1296,7 +1380,7 @@ const CustomerDashboard = () => {
           </p>
         ) : (
           activeOffers.map((o) => {
-            const accent = (o as any).accent ?? "#7C3AED";
+            const accent = (o as any).accent ?? "#E91E63";
             const tag = (o as any).tag ?? o.name.split(" ")[0];
             const pct =
               o.discountType === "percentage"
@@ -1402,7 +1486,7 @@ const CustomerDashboard = () => {
           "VIP lounge access",
           "Home service option",
         ],
-        color: "#7C3AED",
+        color: "#E91E63",
         active: currentUser.level === "Platinum",
       },
     ];
@@ -1422,7 +1506,7 @@ const CustomerDashboard = () => {
         <div
           className="rounded-2xl p-6 relative overflow-hidden"
           style={{
-            background: "linear-gradient(135deg,#3B0764,#6D28D9,#B45309)",
+            background: "linear-gradient(135deg,#831843,#E91E63,#F97316)",
           }}
         >
           <div
@@ -1473,7 +1557,7 @@ const CustomerDashboard = () => {
                   className="h-full rounded-full"
                   style={{
                     width: `${pct}%`,
-                    background: "linear-gradient(90deg,#FCD34D,#F59E0B)",
+                    background: "linear-gradient(90deg,#FFFFFF,#FFE4EC)",
                   }}
                 />
               </div>
@@ -1494,7 +1578,7 @@ const CustomerDashboard = () => {
                 background: lv.active
                   ? `${lv.color}0A`
                   : isDark
-                    ? "#1a1a2e"
+                    ? "#26141c"
                     : "white",
               }}
             >
@@ -1558,19 +1642,19 @@ const CustomerDashboard = () => {
               className="h-32 flex items-center justify-center relative overflow-hidden"
               style={{
                 background: isDark
-                  ? "linear-gradient(135deg,#1e1040,#2a1560)"
-                  : "linear-gradient(135deg,#F3E8FF,#FDF4FF)",
+                  ? "linear-gradient(135deg,#2A1520,#3A1A28)"
+                  : "linear-gradient(135deg,#FFE4EC,#FFF1F5)",
               }}
             >
               <Sparkles
                 size={40}
-                className="text-neru-purple/20 group-hover:scale-110 transition-transform duration-300"
+                className="text-neru-rose/20 group-hover:scale-110 transition-transform duration-300"
               />
               {r.badge && (
                 <span
                   className="absolute top-3 right-3 text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
                   style={{
-                    background: "linear-gradient(135deg,#7C3AED,#8B5CF6)",
+                    background: "linear-gradient(135deg,#E91E63,#F97316)",
                   }}
                 >
                   {r.badge}
@@ -1583,14 +1667,14 @@ const CustomerDashboard = () => {
                 {r.desc}
               </p>
               <div className="flex items-center justify-between">
-                <p className="font-extrabold text-neru-purple text-lg">
+                <p className="font-extrabold text-neru-rose text-lg">
                   {r.price}
                 </p>
                 <Link
                   to="/booking"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white hover:opacity-90 transition-all shadow-sm"
                   style={{
-                    background: "linear-gradient(135deg,#7C3AED,#8B5CF6)",
+                    background: "linear-gradient(135deg,#E91E63,#F97316)",
                   }}
                 >
                   Book Now <ArrowRight size={12} />
@@ -1605,14 +1689,14 @@ const CustomerDashboard = () => {
 
   const renderTips = () => {
     const CAT_COLORS: Record<string, { bg: string; text: string }> = {
-      Skincare: { bg: "#EDE9FE", text: "#7C3AED" },
+      Skincare: { bg: "#FFE4EC", text: "#E91E63" },
       "Bridal Makeup": { bg: "#FDF2F8", text: "#BE185D" },
       "Eye Makeup": { bg: "#EFF6FF", text: "#1D4ED8" },
       "Lip Care": { bg: "#FFF1F2", text: "#E11D48" },
       "Hair Care": { bg: "#F0FDF4", text: "#15803D" },
       "Nail Art": { bg: "#FFF7ED", text: "#C2410C" },
       "Festive Looks": { bg: "#FFFBEB", text: "#B45309" },
-      "General Beauty": { bg: "#F9F5FF", text: "#9333EA" },
+      "General Beauty": { bg: "#FFF1F5", text: "#E11D48" },
     };
     const cs = (cat: string) =>
       CAT_COLORS[cat] ?? { bg: "#F3F4F6", text: "#374151" };
@@ -1635,7 +1719,7 @@ const CustomerDashboard = () => {
           </div>
           <Link
             to="/beauty-tips"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-neru-purple hover:underline flex-shrink-0"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-neru-rose hover:underline flex-shrink-0"
           >
             View All Tips <ArrowRight size={14} />
           </Link>
@@ -1659,7 +1743,7 @@ const CustomerDashboard = () => {
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="absolute inset-0 bg-gradient-to-br from-purple-600 to-pink-600" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-rose-600 to-pink-600" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                   <div className="relative z-10 mt-auto p-5">
@@ -1701,7 +1785,7 @@ const CustomerDashboard = () => {
                   className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col"
                 >
                   {/* Cover */}
-                  <div className="relative h-40 overflow-hidden bg-gradient-to-br from-purple-50 to-pink-50 flex-shrink-0">
+                  <div className="relative h-40 overflow-hidden bg-gradient-to-br from-rose-50 to-pink-50 flex-shrink-0">
                     {tip.coverImage ? (
                       <img
                         src={tip.coverImage}
@@ -1710,7 +1794,7 @@ const CustomerDashboard = () => {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <Lightbulb size={32} className="text-purple-200" />
+                        <Lightbulb size={32} className="text-rose-200" />
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
@@ -1731,13 +1815,13 @@ const CustomerDashboard = () => {
                       <span>·</span>
                       <span>{formatDate(tip.createdAt)}</span>
                     </div>
-                    <h3 className="font-bold text-gray-900 text-sm leading-snug group-hover:text-neru-purple transition-colors line-clamp-2 mb-1.5">
+                    <h3 className="font-bold text-gray-900 text-sm leading-snug group-hover:text-neru-rose transition-colors line-clamp-2 mb-1.5">
                       {tip.title}
                     </h3>
                     <p className="text-gray-500 text-xs leading-relaxed line-clamp-2 flex-1">
                       {tip.excerpt}
                     </p>
-                    <div className="flex items-center gap-1 mt-3 text-neru-purple text-xs font-bold group-hover:gap-2 transition-all">
+                    <div className="flex items-center gap-1 mt-3 text-neru-rose text-xs font-bold group-hover:gap-2 transition-all">
                       Read Full Tip <ArrowRight size={12} />
                     </div>
                   </div>
@@ -1751,7 +1835,7 @@ const CustomerDashboard = () => {
         <div
           className="rounded-2xl p-6 text-center"
           style={{
-            background: "linear-gradient(135deg,#3B0764,#6D28D9,#8B5CF6)",
+            background: "linear-gradient(135deg,#831843,#E91E63,#F97316)",
           }}
         >
           <Sparkles size={22} className="text-amber-300 mx-auto mb-2" />
@@ -1764,8 +1848,8 @@ const CustomerDashboard = () => {
             to="/beauty-tips"
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-bold hover:-translate-y-0.5 transition-all"
             style={{
-              background: "linear-gradient(135deg,#D4A53F,#F59E0B)",
-              color: "#3B0764",
+              background: "var(--np-avatar)",
+              color: "#5C0F2E",
             }}
           >
             Browse All Beauty Tips <ArrowRight size={13} />
@@ -1792,7 +1876,7 @@ const CustomerDashboard = () => {
         {unread > 0 && (
           <button
             onClick={() => setReadIds(NOTIFS.map((n) => n.id))}
-            className="text-xs font-semibold text-neru-purple bg-neru-purple/8 px-4 py-2 rounded-xl hover:bg-neru-purple/15 transition-colors"
+            className="text-xs font-semibold text-neru-rose bg-neru-rose/8 px-4 py-2 rounded-xl hover:bg-neru-rose/15 transition-colors"
           >
             Mark all read
           </button>
@@ -1811,7 +1895,7 @@ const CustomerDashboard = () => {
                   prev.includes(n.id) ? prev : [...prev, n.id],
                 )
               }
-              className={`flex items-start gap-4 p-5 rounded-2xl border cursor-pointer transition-all duration-200 ${isRead ? "bg-white border-gray-100" : "bg-purple-50/40 border-neru-purple/15 hover:bg-purple-50/60"}`}
+              className={`flex items-start gap-4 p-5 rounded-2xl border cursor-pointer transition-all duration-200 ${isRead ? "bg-white border-gray-100" : "bg-rose-50/40 border-neru-rose/15 hover:bg-rose-50/60"}`}
             >
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${cfg.cls}`}
@@ -1826,7 +1910,7 @@ const CustomerDashboard = () => {
                     {n.title}
                   </p>
                   {!isRead && (
-                    <span className="w-2 h-2 rounded-full bg-neru-purple flex-shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-neru-rose flex-shrink-0" />
                   )}
                 </div>
                 <p className="text-gray-500 text-xs mt-0.5 leading-relaxed">
@@ -1861,7 +1945,7 @@ const CustomerDashboard = () => {
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
           <div
             className="w-20 h-20 rounded-2xl flex items-center justify-center text-2xl font-extrabold text-white flex-shrink-0"
-            style={{ background: "linear-gradient(135deg,#6D28D9,#D4A53F)" }}
+            style={{ background: "var(--np-avatar)" }}
           >
             {userInitials}
           </div>
@@ -1878,7 +1962,7 @@ const CustomerDashboard = () => {
                 <Crown size={10} />
                 {currentUser.level} Member
               </span>
-              <span className="text-xs font-semibold px-3 py-1 rounded-full text-purple-700 bg-purple-50 flex items-center gap-1">
+              <span className="text-xs font-semibold px-3 py-1 rounded-full text-rose-700 bg-rose-50 flex items-center gap-1">
                 <Star size={10} />
                 {currentUser.points.toLocaleString()} pts
               </span>
@@ -1889,7 +1973,7 @@ const CustomerDashboard = () => {
           </div>
           <button
             onClick={() => setEditMode(!editMode)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-neru-purple border border-neru-purple/25 hover:bg-neru-purple hover:text-white transition-all flex-shrink-0"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-neru-rose border border-neru-rose/25 hover:bg-neru-rose hover:text-white transition-all flex-shrink-0"
           >
             <Edit size={14} /> {editMode ? "Cancel" : "Edit Profile"}
           </button>
@@ -1929,12 +2013,12 @@ const CustomerDashboard = () => {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, [key]: e.target.value }))
                     }
-                    className="w-full pl-10 pr-4 h-11 rounded-xl border border-gray-200 bg-white text-sm text-neru-darkGray focus:outline-none focus:border-neru-purple/40 focus:ring-2 focus:ring-neru-purple/10 transition-all"
+                    className="w-full pl-10 pr-4 h-11 rounded-xl border border-gray-200 bg-white text-sm text-neru-darkGray focus:outline-none focus:border-neru-rose/40 focus:ring-2 focus:ring-neru-rose/10 transition-all"
                   />
                 </div>
               ) : (
                 <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-gray-50 text-sm text-neru-darkGray">
-                  <Icon size={14} className="text-neru-purple flex-shrink-0" />
+                  <Icon size={14} className="text-neru-rose flex-shrink-0" />
                   {profileForm[key] || (
                     <span className="text-gray-400">Not set</span>
                   )}
@@ -1946,15 +2030,34 @@ const CustomerDashboard = () => {
         {editMode && (
           <div className="flex gap-3 mt-5">
             <button
-              onClick={() => {
-                setEditMode(false);
-                toast({
-                  title: "Profile Updated",
-                  description: "Your profile has been saved successfully.",
-                });
+              onClick={async () => {
+                try {
+                  const updated = await authApi.updateProfile(
+                    currentUser.email,
+                    profileForm.name,
+                    profileForm.phone,
+                    profileForm.address,
+                  );
+                  localStorage.setItem("neru-customer-auth", JSON.stringify(updated));
+                  setCurrentUser(updated);
+                  setProfileForm({
+                    name: updated.name,
+                    email: updated.email,
+                    phone: updated.phone,
+                    address: updated.address,
+                  });
+                  setEditMode(false);
+                  toast({ title: "Profile Updated", description: "Your profile has been saved successfully." });
+                } catch (err) {
+                  toast({
+                    title: "Update failed",
+                    description: err instanceof Error ? err.message : "Please try again.",
+                    variant: "destructive",
+                  });
+                }
               }}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm hover:opacity-90 transition-all"
-              style={{ background: "linear-gradient(135deg,#7C3AED,#8B5CF6)" }}
+              style={{ background: "linear-gradient(135deg,#E91E63,#F97316)" }}
             >
               <Check size={14} /> Save Changes
             </button>
@@ -1970,8 +2073,8 @@ const CustomerDashboard = () => {
       <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center">
-              <Key size={16} className="text-neru-purple" />
+            <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
+              <Key size={16} className="text-neru-rose" />
             </div>
             <div>
               <p className="font-bold text-neru-darkGray text-sm">
@@ -1987,7 +2090,7 @@ const CustomerDashboard = () => {
                 description: "Password reset link sent to your email address.",
               })
             }
-            className="px-4 py-2 rounded-xl text-sm font-semibold text-neru-purple border border-neru-purple/25 hover:bg-neru-purple hover:text-white transition-all"
+            className="px-4 py-2 rounded-xl text-sm font-semibold text-neru-rose border border-neru-rose/25 hover:bg-neru-rose hover:text-white transition-all"
           >
             Change Password
           </button>
@@ -2046,9 +2149,9 @@ const CustomerDashboard = () => {
               style={
                 svcTab === t.key
                   ? {
-                      background: "linear-gradient(135deg,#7C3AED,#8B5CF6)",
+                      background: "linear-gradient(135deg,#E91E63,#F97316)",
                       color: "#fff",
-                      boxShadow: "0 4px 12px rgba(124,58,237,0.25)",
+                      boxShadow: "0 4px 12px rgba(232,51,111,0.25)",
                     }
                   : { color: "#6B7280" }
               }
@@ -2083,8 +2186,8 @@ const CustomerDashboard = () => {
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-purple-50 to-pink-50 flex items-center justify-center">
-                        <Image size={36} className="text-purple-200" />
+                      <div className="w-full h-full bg-gradient-to-br from-rose-50 to-pink-50 flex items-center justify-center">
+                        <Image size={36} className="text-rose-200" />
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
@@ -2100,7 +2203,7 @@ const CustomerDashboard = () => {
 
                   {/* Content */}
                   <div className="p-5">
-                    <h3 className="text-base font-bold text-neru-darkGray mb-2 group-hover:text-neru-purple transition-colors duration-200">
+                    <h3 className="text-base font-bold text-neru-darkGray mb-2 group-hover:text-neru-rose transition-colors duration-200">
                       {svc.title}
                     </h3>
                     <p className="text-gray-500 text-sm leading-relaxed mb-4 line-clamp-2">
@@ -2109,7 +2212,7 @@ const CustomerDashboard = () => {
                     <div className="flex items-center gap-3">
                       <Link
                         to={`/service/${svc.id}`}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-neru-purple hover:gap-2.5 transition-all duration-200 flex-1"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-neru-rose hover:gap-2.5 transition-all duration-200 flex-1"
                       >
                         View Details{" "}
                         <ArrowRight
@@ -2121,7 +2224,7 @@ const CustomerDashboard = () => {
                         to={`/booking?category=${svc.category}&serviceType=${encodeURIComponent(svc.title)}&serviceId=${svc.id}`}
                         className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-90 transition-all flex-shrink-0"
                         style={{
-                          background: "linear-gradient(135deg,#D4A53F,#F59E0B)",
+                          background: "var(--np-avatar)",
                         }}
                       >
                         Book Now
@@ -2130,7 +2233,7 @@ const CustomerDashboard = () => {
                   </div>
 
                   {/* Bottom accent bar */}
-                  <div className="absolute bottom-0 left-0 h-0.5 w-0 bg-gradient-to-r from-neru-purple to-purple-400 group-hover:w-full transition-all duration-400 rounded-b-2xl" />
+                  <div className="absolute bottom-0 left-0 h-0.5 w-0 bg-gradient-to-r from-neru-rose to-rose-400 group-hover:w-full transition-all duration-400 rounded-b-2xl" />
                 </div>
               ))}
             </div>
@@ -2141,7 +2244,7 @@ const CustomerDashboard = () => {
                 to="/booking"
                 className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white rounded-full shadow-md hover:-translate-y-0.5 transition-all duration-200"
                 style={{
-                  background: "linear-gradient(135deg,#7C3AED,#8B5CF6)",
+                  background: "linear-gradient(135deg,#E91E63,#F97316)",
                 }}
               >
                 Book This Service <ArrowRight size={15} />
@@ -2181,244 +2284,150 @@ const CustomerDashboard = () => {
   /* ══════════════════════════════════════════════════════════════════
      LAYOUT
   ══════════════════════════════════════════════════════════════════ */
+  const sidebarUser = {
+    name: currentUser.name,
+    initials: userInitials,
+    level: currentUser.level,
+  };
+
   return (
     <div
       data-theme={isDark ? "dark" : "light"}
-      className="flex h-screen overflow-hidden"
-      style={{
-        background: isDark ? "#0f0f1a" : "#F8F5FF",
-        fontFamily: "Inter, sans-serif",
-      }}
+      className="neru-portal flex h-screen overflow-hidden"
     >
-      {/* ── Desktop Sidebar ────────────────────────────────────────── */}
+      {/* ── Desktop sidebar (≥1024px) ──────────────────────────────── */}
       <aside
         className="hidden lg:flex flex-col w-64 flex-shrink-0 h-full"
-        style={{ background: SIDEBAR_BG }}
+        style={{ background: "var(--np-sidebar)" }}
       >
-        <SidebarNav
-          active={section}
-          onNav={nav}
-          user={{
-            name: currentUser.name,
-            initials: userInitials,
-            level: currentUser.level,
-          }}
-          onSignOut={handleSignOut}
-          unread={unread}
-        />
+        <SidebarNav active={section} onNav={nav} user={sidebarUser} onSignOut={handleSignOut} unread={unread} />
+      </aside>
+
+      {/* ── Tablet icon rail (768–1023px) ──────────────────────────── */}
+      <aside
+        className="hidden md:flex lg:hidden flex-col w-20 flex-shrink-0 h-full"
+        style={{ background: "var(--np-sidebar)" }}
+      >
+        <SidebarNav active={section} onNav={nav} user={sidebarUser} onSignOut={handleSignOut} unread={unread} compact />
       </aside>
 
       {/* ── Mobile overlay ─────────────────────────────────────────── */}
       {menuOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-30 md:hidden"
           onClick={() => setMenuOpen(false)}
         />
       )}
 
-      {/* ── Mobile drawer ──────────────────────────────────────────── */}
+      {/* ── Mobile drawer (<768px) ─────────────────────────────────── */}
       <aside
-        className={`fixed top-0 left-0 h-full w-72 z-40 lg:hidden flex flex-col transition-transform duration-300 ease-out ${menuOpen ? "translate-x-0" : "-translate-x-full"}`}
-        style={{ background: SIDEBAR_BG }}
+        aria-hidden={!menuOpen}
+        className={`fixed top-0 left-0 h-full w-72 max-w-[85vw] z-40 md:hidden flex flex-col transition-transform duration-300 ease-out ${menuOpen ? "translate-x-0" : "-translate-x-full invisible"}`}
+        style={{ background: "var(--np-sidebar)" }}
       >
         <button
           onClick={() => setMenuOpen(false)}
-          className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
+          aria-label="Close menu"
+          className="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center rounded-lg bg-black/15 text-white hover:bg-black/25 transition-colors"
         >
           <X size={16} />
         </button>
-        <SidebarNav
-          active={section}
-          onNav={nav}
-          user={{
-            name: currentUser.name,
-            initials: userInitials,
-            level: currentUser.level,
-          }}
-          onSignOut={handleSignOut}
-          unread={unread}
-        />
+        <div className="flex-1 min-h-0 pt-8">
+          <SidebarNav active={section} onNav={nav} user={sidebarUser} onSignOut={handleSignOut} unread={unread} />
+        </div>
       </aside>
 
       {/* ── Main column ────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         {/* ════════════════════════════════════════════════════════════
-            MOBILE HEADER (hidden on desktop)
+            MOBILE HEADER (<768px)
         ════════════════════════════════════════════════════════════ */}
         <header
-          className={`lg:hidden flex-shrink-0 z-20 transition-all duration-300 ${scrolled ? "shadow-md" : "shadow-sm"}`}
+          className={`md:hidden flex-shrink-0 z-20 border-b transition-shadow duration-300 ${scrolled ? "shadow-md" : ""}`}
           style={{
-            background: isDark
-              ? scrolled
-                ? "rgba(15,15,26,0.98)"
-                : "rgba(15,15,26,0.92)"
-              : scrolled
-                ? "rgba(255,255,255,0.97)"
-                : "rgba(255,255,255,0.90)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
+            background: isDark ? "rgba(31,18,25,0.96)" : "rgba(255,255,255,0.96)",
+            borderColor: "var(--np-border)",
+            backdropFilter: "blur(16px)",
+            WebkitBackdropFilter: "blur(16px)",
           }}
         >
-          {/* Top row */}
-          <div
-            className={`flex items-center gap-2 px-4 transition-all duration-300 ${scrolled ? "h-12" : "h-14"}`}
-          >
-            {/* Logo + name */}
-            <div
-              className={`flex items-center gap-2 flex-1 min-w-0 transition-all duration-300 origin-left ${scrolled ? "scale-[0.92]" : "scale-100"}`}
+          <div className={`flex items-center gap-2 px-4 transition-all duration-300 ${scrolled ? "h-14" : "h-16"}`}>
+            <button
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              className="np-icon-btn !w-10 !h-10 !rounded-xl flex-shrink-0"
             >
+              <Menu size={18} />
+            </button>
+            <div className="flex-1 min-w-0 flex items-center">
               <div
-                className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{
-                  background: "linear-gradient(135deg,#7C3AED,#8B5CF6)",
-                }}
+                className="rounded-xl"
+                style={isDark ? { background: "#fff", padding: "3px 8px" } : undefined}
               >
-                <Sparkles size={14} className="text-white" />
-              </div>
-              <div className="min-w-0">
-                <p
-                  className="font-bold text-neru-darkGray text-sm leading-none"
-                  style={{ fontFamily: "'Playfair Display',serif" }}
-                >
-                  Neru Beauty
-                </p>
-                {!scrolled && (
-                  <p className="text-[9px] text-gray-400 tracking-widest uppercase mt-0.5">
-                    Premium Salon
-                  </p>
-                )}
+                <img
+                  src={neruLogo}
+                  alt="Neru Beauty – Premium Salon"
+                  className={`w-auto transition-all duration-300 ${scrolled ? "h-8" : "h-10"}`}
+                />
               </div>
             </div>
-
-            {/* Right actions */}
-            <div className="flex items-center gap-1.5 flex-shrink-0">
-              {/* Notification bell */}
-              <button
-                onClick={() => {
-                  setShowNotifPanel((v) => !v);
-                  setShowProfileMenu(false);
-                }}
-                className="relative w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 active:bg-gray-100 transition-colors"
-              >
-                <Bell size={16} />
-                {unread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-pink-500 text-white text-[9px] font-bold flex items-center justify-center">
-                    {unread}
-                  </span>
-                )}
-              </button>
-
-              {/* Dark mode toggle */}
-              <button
-                onClick={() => setIsDark((d) => !d)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 transition-colors"
-                style={{
-                  color: isDark ? "#FCD34D" : "#6B7280",
-                  background: isDark ? "rgba(253,211,77,0.1)" : undefined,
-                }}
-                title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              >
-                {isDark ? <Sun size={16} /> : <Moon size={16} />}
-              </button>
-
-              {/* Hamburger (drawer access for full nav) */}
-              <button
-                onClick={() => setMenuOpen(true)}
-                className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 active:bg-gray-100 transition-colors"
-              >
-                <Menu size={16} />
-              </button>
-
-              {/* Avatar / profile */}
-              <button
-                onClick={() => {
-                  setShowProfileMenu((v) => !v);
-                  setShowNotifPanel(false);
-                }}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 shadow-sm"
-                style={{
-                  background: "linear-gradient(135deg,#D4A53F,#F59E0B)",
-                }}
-              >
-                {userInitials}
-              </button>
-            </div>
+            <button
+              onClick={() => setIsDark((d) => !d)}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              className="np-icon-btn !w-10 !h-10 flex-shrink-0"
+            >
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            <button
+              onClick={() => {
+                setShowNotifPanel((v) => !v);
+                setShowProfileMenu(false);
+              }}
+              aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+              className="np-icon-btn !w-10 !h-10 flex-shrink-0"
+            >
+              <Bell size={17} />
+              {unread > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white" style={{ background: "var(--np-gradient)" }}>
+                  {unread}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => {
+                setShowProfileMenu((v) => !v);
+                setShowNotifPanel(false);
+              }}
+              aria-label="Account menu"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 shadow-sm"
+              style={{ background: "var(--np-avatar)" }}
+            >
+              {userInitials}
+            </button>
           </div>
 
-          {/* Personalised greeting (hides when scrolled) */}
-          {!scrolled && (
-            <div className="flex items-center justify-between px-4 pb-2.5">
-              <div>
-                <p className="text-sm font-bold text-neru-darkGray leading-tight">
-                  Welcome Back,{" "}
-                  <span style={{ color: "#7C3AED" }}>{firstName}</span> ✨
-                </p>
-                <p className="text-[10px] text-gray-400 mt-0.5">
-                  Ready for your next beauty session?
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full text-amber-700 bg-amber-50 flex items-center gap-1 border border-amber-100">
-                  <Crown size={9} /> {currentUser.level}
-                </span>
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full text-purple-700 bg-purple-50 border border-purple-100">
-                  {currentUser.points.toLocaleString()} pts
-                </span>
-              </div>
-            </div>
-          )}
-
           {/* Quick action chips */}
-          <div
-            className="px-4 pb-3 flex gap-2 overflow-x-auto"
-            style={{ scrollbarWidth: "none" }}
-          >
+          <div className="px-4 pb-3 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
             {(
               [
-                {
-                  icon: Calendar,
-                  label: "Book Now",
-                  action: () => navigate("/booking"),
-                  color: "#7C3AED",
-                  bg: "#7C3AED12",
-                },
-                {
-                  icon: CalendarCheck,
-                  label: "Bookings",
-                  action: () => nav("bookings"),
-                  color: "#D4A53F",
-                  bg: "#D4A53F12",
-                },
-                {
-                  icon: Package,
-                  label: "Services",
-                  action: () => nav("services"),
-                  color: "#7C3AED",
-                  bg: "#7C3AED12",
-                },
-                {
-                  icon: Tag,
-                  label: "Offers",
-                  action: () => nav("offers"),
-                  color: "#EC4899",
-                  bg: "#EC489912",
-                },
-                {
-                  icon: Phone,
-                  label: "Contact",
-                  action: () => navigate("/contact"),
-                  color: "#10B981",
-                  bg: "#10B98112",
-                },
+                { icon: Calendar, label: "Book Now", action: () => navigate("/booking"), primary: true },
+                { icon: CalendarCheck, label: "Bookings", action: () => nav("bookings"), primary: false },
+                { icon: Flower2, label: "Services", action: () => nav("services"), primary: false },
+                { icon: Tag, label: "Offers", action: () => nav("offers"), primary: false },
+                { icon: Phone, label: "Contact", action: () => navigate("/contact"), primary: false },
               ] as const
-            ).map(({ icon: Icon, label, action, color, bg }) => (
+            ).map(({ icon: Icon, label, action, primary }) => (
               <button
                 key={label}
                 onClick={action}
-                className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all active:scale-95"
-                style={{ background: bg, color }}
+                className={`flex-shrink-0 flex items-center gap-1.5 px-3.5 h-9 rounded-xl text-xs font-semibold transition-all active:scale-95 ${primary ? "np-btn-primary" : ""}`}
+                style={
+                  primary
+                    ? undefined
+                    : { background: "var(--np-soft)", color: "var(--np-pink)", border: "1px solid var(--np-border)" }
+                }
               >
-                <Icon size={12} />
+                <Icon size={14} />
                 {label}
               </button>
             ))}
@@ -2426,86 +2435,72 @@ const CustomerDashboard = () => {
         </header>
 
         {/* ════════════════════════════════════════════════════════════
-            DESKTOP TOP BAR (hidden on mobile)
+            DESKTOP / TABLET HEADER (≥768px)
         ════════════════════════════════════════════════════════════ */}
         <header
-          className="hidden lg:flex flex-shrink-0 items-center gap-3 px-6 h-16 backdrop-blur-sm border-b shadow-sm"
+          className="hidden md:flex flex-shrink-0 items-center gap-4 px-6 lg:px-8 h-[76px] border-b relative z-20"
           style={{
-            background: isDark
-              ? "rgba(15,15,26,0.95)"
-              : "rgba(255,255,255,0.85)",
-            borderColor: isDark ? "#2d2d45" : "#f3f4f6",
+            background: isDark ? "rgba(31,18,25,0.96)" : "rgba(255,255,255,0.96)",
+            borderColor: "var(--np-border)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
           }}
         >
           <div className="flex-1 min-w-0">
-            <h1 className="font-bold text-neru-darkGray text-base truncate">
+            <h1 className="np-heading text-2xl lg:text-[27px] font-bold leading-tight truncate">
               {NAV.find((n) => n.id === section)?.label ?? "Overview"}
             </h1>
-            <p className="text-gray-400 text-[10px]">
-              Neru Beauty · Customer Portal
-            </p>
+            <p className="text-[13px] np-muted mt-0.5 truncate">Neru Beauty – Customer Portal</p>
           </div>
-          <div className="flex items-center gap-2">
-            {/* Dark mode toggle */}
+          <div className="flex items-center gap-3">
             <button
               onClick={() => setIsDark((d) => !d)}
-              className="w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 transition-all duration-200"
-              style={{
-                color: isDark ? "#FCD34D" : "#6B7280",
-                background: isDark ? "rgba(253,211,77,0.1)" : undefined,
-              }}
-              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              className="np-icon-btn"
             >
-              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
 
-            {/* Desktop notification */}
             <div className="relative" ref={desktopNotifRef}>
               <button
-                onClick={() => {
-                  setShowNotifPanel((v) => !v);
-                  setShowProfileMenu(false);
-                }}
-                className="relative w-9 h-9 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors"
+                onClick={() => setShowNotifPanel((v) => !v)}
+                aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+                aria-expanded={showNotifPanel}
+                className="np-icon-btn"
               >
-                <Bell size={16} />
+                <Bell size={18} />
                 {unread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-pink-500 text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white" style={{ background: "var(--np-gradient)" }}>
                     {unread}
                   </span>
                 )}
               </button>
               {showNotifPanel && (
-                <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 max-h-[480px] overflow-y-auto">
+                <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 z-[200] max-h-[480px] overflow-y-auto">
                   {renderNotifPanelContent()}
                 </div>
               )}
             </div>
 
-            <Link
-              to="/booking"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white shadow-sm hover:opacity-90 transition-all"
-              style={{ background: "linear-gradient(135deg,#7C3AED,#8B5CF6)" }}
-            >
-              <Calendar size={12} /> Book
+            <Link to="/booking" className="np-btn-primary inline-flex items-center gap-2 h-11 px-4 lg:px-5">
+              <Calendar size={17} />
+              <span className="hidden lg:inline">Book Appointment</span>
+              <span className="lg:hidden">Book</span>
             </Link>
 
-            {/* Desktop profile */}
             <div className="relative" ref={desktopProfileRef}>
               <button
-                onClick={() => {
-                  setShowProfileMenu((v) => !v);
-                  setShowNotifPanel(false);
-                }}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                style={{
-                  background: "linear-gradient(135deg,#D4A53F,#F59E0B)",
-                }}
+                onClick={() => setShowProfileMenu((v) => !v)}
+                aria-label="Account menu"
+                aria-expanded={showProfileMenu}
+                className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-md hover:shadow-lg transition-shadow"
+                style={{ background: "var(--np-avatar)" }}
               >
                 {userInitials}
               </button>
               {showProfileMenu && (
-                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 overflow-hidden">
+                <div className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-2xl border border-gray-100 z-[200] overflow-hidden">
                   {renderProfileDropdownContent()}
                 </div>
               )}
@@ -2514,8 +2509,8 @@ const CustomerDashboard = () => {
         </header>
 
         {/* ── Scrollable content ──────────────────────────────────── */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto">
-          <div className="px-4 lg:px-6 py-6 pb-28 lg:pb-6">
+        <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden">
+          <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-7 pb-28 md:pb-8 max-w-[1440px] mx-auto">
             <div className="animate-fade-in">{renderSection()}</div>
           </div>
         </main>
@@ -2524,12 +2519,11 @@ const CustomerDashboard = () => {
             BOTTOM NAVIGATION (mobile only)
         ════════════════════════════════════════════════════════════ */}
         <nav
-          className="lg:hidden fixed bottom-0 left-0 right-0 z-20 border-t shadow-lg"
+          aria-label="Quick navigation"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-20 border-t shadow-lg"
           style={{
-            background: isDark
-              ? "rgba(15,15,26,0.97)"
-              : "rgba(255,255,255,0.97)",
-            borderColor: isDark ? "#2d2d45" : "#f3f4f6",
+            background: isDark ? "rgba(31,18,25,0.97)" : "rgba(255,255,255,0.97)",
+            borderColor: "var(--np-border)",
             backdropFilter: "blur(16px)",
             WebkitBackdropFilter: "blur(16px)",
           }}
@@ -2549,27 +2543,23 @@ const CustomerDashboard = () => {
                 <button
                   key={id}
                   onClick={() => nav(id)}
-                  className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2.5 relative transition-all duration-200 active:scale-95"
+                  aria-current={isActive ? "page" : undefined}
+                  className="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 relative transition-all duration-200 active:scale-95"
                 >
                   {isActive && (
                     <span
-                      className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-0.5 rounded-full"
-                      style={{
-                        background: "linear-gradient(90deg,#7C3AED,#8B5CF6)",
-                      }}
+                      className="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[3px] rounded-full"
+                      style={{ background: "var(--np-gradient)" }}
                     />
                   )}
                   <Icon
-                    size={19}
-                    style={
-                      isActive
-                        ? { color: "#7C3AED" }
-                        : { color: isDark ? "#6B7280" : "#9CA3AF" }
-                    }
+                    size={20}
                     strokeWidth={isActive ? 2.2 : 1.8}
+                    style={{ color: isActive ? "var(--np-pink)" : "var(--np-muted)" }}
                   />
                   <span
-                    className={`text-[10px] font-semibold leading-none ${isActive ? "text-neru-purple" : isDark ? "text-gray-500" : "text-gray-400"}`}
+                    className="text-[10px] font-semibold leading-none"
+                    style={{ color: isActive ? "var(--np-pink)" : "var(--np-muted)" }}
                   >
                     {label}
                   </span>
@@ -2584,12 +2574,10 @@ const CustomerDashboard = () => {
           MOBILE NOTIFICATION BOTTOM SHEET
       ════════════════════════════════════════════════════════════ */}
       {showNotifPanel && (
-        <div className="lg:hidden fixed inset-0 z-50">
+        <div className="md:hidden fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowNotifPanel(false)} />
           <div
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setShowNotifPanel(false)}
-          />
-          <div
+            ref={mobileNotifRef}
             className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl max-h-[82vh] overflow-y-auto"
             style={{ animation: "slideUp 0.28s cubic-bezier(0.32,0.72,0,1)" }}
           >
@@ -2603,12 +2591,10 @@ const CustomerDashboard = () => {
           MOBILE PROFILE MENU BOTTOM SHEET
       ════════════════════════════════════════════════════════════ */}
       {showProfileMenu && (
-        <div className="lg:hidden fixed inset-0 z-50">
+        <div className="md:hidden fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowProfileMenu(false)} />
           <div
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setShowProfileMenu(false)}
-          />
-          <div
+            ref={mobileProfileRef}
             className="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl overflow-hidden"
             style={{ animation: "slideUp 0.28s cubic-bezier(0.32,0.72,0,1)" }}
           >

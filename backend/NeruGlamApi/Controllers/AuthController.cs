@@ -78,6 +78,31 @@ public class AuthController : ControllerBase
         return Ok(new { token, name = "Admin", role = "admin" });
     }
 
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest req)
+    {
+        var customer = await _db.Customers
+            .Find(c => c.Email == req.Email.ToLower())
+            .FirstOrDefaultAsync();
+
+        if (customer == null)
+            return NotFound(new { message = "Customer not found." });
+
+        var update = Builders<Customer>.Update
+            .Set(c => c.Name,    req.Name)
+            .Set(c => c.Phone,   req.Phone)
+            .Set(c => c.Address, req.Address);
+
+        await _db.Customers.UpdateOneAsync(c => c.Email == req.Email.ToLower(), update);
+
+        customer.Name    = req.Name;
+        customer.Phone   = req.Phone;
+        customer.Address = req.Address;
+
+        var token = _jwt.GenerateToken(customer.Id!, customer.Email, customer.Name, "customer");
+        return Ok(BuildAuthResponse(customer, token));
+    }
+
     private static AuthResponse BuildAuthResponse(Customer c, string token) => new(
         Token: token,
         Name: c.Name,
