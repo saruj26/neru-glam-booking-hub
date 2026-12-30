@@ -17,6 +17,7 @@ import {
   Layers,
   Image,
   Lightbulb,
+  GalleryHorizontalEnd,
 } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 
@@ -37,6 +38,11 @@ const menuItems = [
   { path: '/admin/settings',           icon: Settings,      label: 'Settings'           },
 ];
 
+const websiteItems = [
+  { path: '/admin/hero-banners',       icon: GalleryHorizontalEnd, label: 'Hero Banners'  },
+];
+const allItems = [...menuItems, ...websiteItems];
+
 export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -48,42 +54,43 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     navigate('/admin');
   };
 
+  const renderItem = ({ path, icon: Icon, label }: (typeof allItems)[number]) => {
+    const active = location.pathname === path;
+    return (
+      <Link
+        key={path}
+        to={path}
+        onClick={() => setOpen(false)}
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+          active ? 'text-white bg-white/20 shadow-sm' : 'text-pink-100/85 hover:text-white hover:bg-white/10'
+        }`}
+      >
+        <Icon size={18} />
+        {label}
+        {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white" />}
+      </Link>
+    );
+  };
+
   const Sidebar = () => (
-    <div className="h-full flex flex-col" style={{ background: 'linear-gradient(180deg,#7B0D1E 0%,#9B1B30 55%,#A83222 100%)' }}>
+    <div className="h-full flex flex-col" style={{ background: 'linear-gradient(180deg,#831843 0%,#BE185D 55%,#E8553A 100%)' }}>
       {/* Brand */}
       <div className="h-16 flex items-center gap-3 px-5 border-b border-white/10">
         <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-          style={{ background: 'rgba(245,158,11,0.2)', border: '1.5px solid rgba(245,158,11,0.45)' }}>
-          <Sparkles size={15} className="text-amber-300" />
+          style={{ background: 'rgba(255,255,255,0.18)', border: '1.5px solid rgba(255,255,255,0.4)' }}>
+          <Sparkles size={15} className="text-white" />
         </div>
         <div>
           <p className="text-white font-bold text-sm leading-none">Neru Beauty</p>
-          <p className="text-rose-300 text-[10px] mt-0.5 tracking-widest uppercase">Admin</p>
+          <p className="text-pink-200 text-[10px] mt-0.5 tracking-widest uppercase">Admin</p>
         </div>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 py-6 px-3 space-y-1">
-        {menuItems.map(({ path, icon: Icon, label }) => {
-          const active = location.pathname === path;
-          return (
-            <Link
-              key={path}
-              to={path}
-              onClick={() => setOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-                active
-                  ? 'text-white shadow-md'
-                  : 'text-rose-200 hover:text-white hover:bg-white/10'
-              }`}
-              style={active ? { background: 'linear-gradient(135deg,rgba(212,87,10,0.7),rgba(245,158,11,0.55))' } : {}}
-            >
-              <Icon size={18} className={active ? 'text-amber-300' : ''} />
-              {label}
-              {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-amber-300" />}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 py-5 px-3 space-y-1 overflow-y-auto">
+        {menuItems.map(renderItem)}
+        <p className="pt-5 pb-1.5 px-3 text-[10px] font-semibold tracking-[0.18em] uppercase text-pink-200/70">Website Management</p>
+        {websiteItems.map(renderItem)}
       </nav>
 
       {/* Logout */}
@@ -135,7 +142,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         <header className="hidden lg:flex h-16 bg-white border-b border-rose-100 items-center justify-between px-8 shadow-sm">
           <div>
             <h1 className="text-base font-bold" style={{ color: '#7B0D1E' }}>
-              {menuItems.find(m => m.path === location.pathname)?.label ?? 'Admin'}
+              {allItems.find(m => m.path === location.pathname)?.label ?? 'Admin'}
             </h1>
             <p className="text-xs text-gray-400">Neru Beauty Management Portal</p>
           </div>

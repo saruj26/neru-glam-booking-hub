@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Sparkles, MapPin, Phone, Mail, Clock, ArrowRight, Heart } from 'lucide-react';
-import neruLogo from '@/assets/neru-logo.png';
+import neruLogo from '@/assets/neru-logo-rose.png';
 
 const InstagramIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
@@ -46,7 +46,7 @@ const contactInfo = [
 ];
 
 const socials = [
-  { icon: InstagramIcon, label: 'Instagram', href: '#', hover: 'hover:bg-gradient-to-br hover:from-purple-500 hover:to-pink-500' },
+  { icon: InstagramIcon, label: 'Instagram', href: '#', hover: 'hover:bg-gradient-to-br hover:from-pink-500 hover:to-pink-500' },
   { icon: FacebookIcon,  label: 'Facebook',  href: '#', hover: 'hover:bg-blue-600'  },
   { icon: XIcon,         label: 'X',         href: '#', hover: 'hover:bg-gray-900'  },
 ];
@@ -55,12 +55,12 @@ const Footer = () => (
   <footer className="bg-neru-darkGray text-white">
 
     {/* ── Appointment CTA strip ──────────────────────────────── */}
-    <div style={{ background: 'linear-gradient(135deg,#4C1D95,#6D28D9,#8B5CF6)' }}>
+    <div style={{ background: 'linear-gradient(135deg,#9D174D,#C2185B,#F43F5E)' }}>
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center flex-shrink-0">
-              <Sparkles size={18} className="text-neru-gold" />
+              <Sparkles size={18} className="text-neru-coral" />
             </div>
             <div>
               <p className="font-bold text-white leading-none">Ready to look stunning?</p>
@@ -69,7 +69,7 @@ const Footer = () => (
           </div>
           <Link
             to="/booking"
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-neru-darkGray bg-neru-gold rounded-full hover:bg-amber-400 hover:shadow-lg hover:shadow-neru-gold/30 hover:-translate-y-0.5 transition-all duration-200 flex-shrink-0"
+            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-neru-darkGray bg-neru-coral rounded-full hover:bg-orange-400 hover:shadow-lg hover:shadow-neru-coral/30 hover:-translate-y-0.5 transition-all duration-200 flex-shrink-0"
           >
             Book Appointment <ArrowRight size={14} />
           </Link>
@@ -151,7 +151,7 @@ const Footer = () => (
           <ul className="space-y-4">
             {contactInfo.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 group">
-                <div className="w-7 h-7 rounded-lg bg-white/6 flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:bg-neru-purple/30 transition-colors duration-200">
+                <div className="w-7 h-7 rounded-lg bg-white/6 flex items-center justify-center flex-shrink-0 mt-0.5 group-hover:bg-neru-rose/30 transition-colors duration-200">
                   <Icon size={13} className="text-neru-pink" />
                 </div>
                 <span className="text-sm text-gray-400 leading-snug group-hover:text-white transition-colors duration-150">{text}</span>

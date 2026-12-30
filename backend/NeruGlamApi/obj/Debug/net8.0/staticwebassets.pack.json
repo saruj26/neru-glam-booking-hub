@@ -1,0 +1,77 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\banners\\06c0199661aa4475b912f26cede7c201.png",
+      "PackagePath": "staticwebassets\\uploads\\banners\\06c0199661aa4475b912f26cede7c201.png"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\banners\\seed-bridal-vanity.webp",
+      "PackagePath": "staticwebassets\\uploads\\banners\\seed-bridal-vanity.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\banners\\seed-makeup-studio.webp",
+      "PackagePath": "staticwebassets\\uploads\\banners\\seed-makeup-studio.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\banners\\seed-spa-facial.webp",
+      "PackagePath": "staticwebassets\\uploads\\banners\\seed-spa-facial.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1494790108377-be9c29b29330.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1494790108377-be9c29b29330.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1562322140-8baeececf3df.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1562322140-8baeececf3df.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1570172619644-dfd03ed5d881.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1570172619644-dfd03ed5d881.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1573496359142-b8d87734a5a2.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1573496359142-b8d87734a5a2.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1602910344008-22f323cc1817.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1602910344008-22f323cc1817.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1604654894610-df63bc536371.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1604654894610-df63bc536371.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-1616683693504-3ea7e9ad6fec.jpg",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-1616683693504-3ea7e9ad6fec.jpg"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-bridal.webp",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-bridal.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-spa.webp",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-spa.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\services\\seed-studio.webp",
+      "PackagePath": "staticwebassets\\uploads\\services\\seed-studio.webp"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.NeruGlamApi.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.NeruGlamApi.props",
+      "PackagePath": "build\\NeruGlamApi.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.NeruGlamApi.props",
+      "PackagePath": "buildMultiTargeting\\NeruGlamApi.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.NeruGlamApi.props",
+      "PackagePath": "buildTransitive\\NeruGlamApi.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

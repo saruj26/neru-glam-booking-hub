@@ -1,321 +1,466 @@
-import { Link } from 'react-router-dom';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import CategoryCard from '@/components/CategoryCard';
+import SafeImage from '@/components/services/SafeImage';
+import BeforeAfterSlider from '@/components/services/BeforeAfterSlider';
+import { serviceCategoriesApi, galleryApi } from '@/lib/apiService';
+import { heroBannersApi } from '@/lib/heroBanners';
 import {
-  ArrowRight, Check, Star, Crown, Layers, Award, Shield, Heart, Clock,
-  Sparkles, Camera, Scissors,
+  servicesApi, packagesApi, formatPrice, formatDuration, serviceBookingUrl, packageBookingUrl,
+  type SalonService, type ServicePackage,
+} from '@/lib/services';
+import {
+  ArrowRight, Award, Shield, Heart, Clock, Camera, Scissors, Search, X, Sparkles, Crown, Star,
+  Layers, Gift, Gem, Flower2, Palette, Hand, Brush, LayoutGrid, Check, ImageOff,
+  type LucideIcon,
 } from 'lucide-react';
 
-/* ─── Service data (unchanged) ──────────────────────────────────────── */
-const services = [
-  { category: 'birthday', items: [
-    { id: 'birthday-basic',   title: 'Basic Birthday Glam',    description: 'A fresh, youthful look perfect for daytime birthday celebrations.',              image: 'https://images.unsplash.com/photo-1596704017254-9b80443994d7?auto=format&fit=crop&w=800&q=80', price: 'From $50'  },
-    { id: 'birthday-premium', title: 'Premium Birthday Glam',  description: 'Elevated makeup with shimmer and glow, perfect for evening parties.',            image: 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?auto=format&fit=crop&w=800&q=80', price: 'From $80'  },
-    { id: 'birthday-themed',  title: 'Themed Birthday Makeup', description: 'Customized makeup to match your birthday theme or costume.',                      image: 'https://images.unsplash.com/photo-1617220275046-90170ad2815f?auto=format&fit=crop&w=800&q=80', price: 'From $100' },
-  ]},
-  { category: 'puberty', items: [
-    { id: 'puberty-traditional', title: 'Traditional Ceremony Look', description: 'Classic makeup style perfect for traditional puberty ceremonies.',              image: 'https://images.unsplash.com/photo-1487412947147-5cdc1cdc5564?auto=format&fit=crop&w=800&q=80', price: 'From $80'  },
-    { id: 'puberty-modern',      title: 'Modern Ceremony Look',      description: 'Contemporary makeup with traditional elements for a fresh take.',              image: 'https://images.unsplash.com/photo-1613324446652-383d8b677c7c?auto=format&fit=crop&w=800&q=80', price: 'From $100' },
-    { id: 'puberty-premium',     title: 'Premium Ceremony Package',  description: 'Complete beauty package including hair styling and draping assistance.',       image: 'https://images.unsplash.com/photo-1596755389378-c31d21fd1273?auto=format&fit=crop&w=800&q=80', price: 'From $150' },
-  ]},
-  { category: 'reception', items: [
-    { id: 'reception-minimal',  title: 'Minimal Reception Glam',  description: 'Subtle, elegant makeup perfect for daytime receptions.',                         image: 'https://images.unsplash.com/photo-1578632292335-df3abbb0d586?auto=format&fit=crop&w=800&q=80', price: 'From $100' },
-    { id: 'reception-classic',  title: 'Classic Reception Look',  description: 'Timeless makeup with defined eyes and natural lips.',                            image: 'https://images.unsplash.com/photo-1509955252650-8f9d8a65b610?auto=format&fit=crop&w=800&q=80', price: 'From $120' },
-    { id: 'reception-glamour',  title: 'Full Glamour Reception',  description: 'Show-stopping makeup with dramatic eyes and perfect contouring.',                image: 'https://images.unsplash.com/photo-1602910344008-22f323cc1817?auto=format&fit=crop&w=800&q=80', price: 'From $150' },
-  ]},
-  { category: 'wedding', items: [
-    { id: 'wedding-minimal',     title: 'Minimal Bridal Look',       description: 'Natural, fresh bridal makeup that enhances your features subtly.',           image: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?auto=format&fit=crop&w=800&q=80', price: 'From $150' },
-    { id: 'wedding-traditional', title: 'Traditional Bridal Makeup', description: 'Classic bridal look with traditional elements and rich colors.',             image: 'https://images.unsplash.com/photo-1595159901089-7d0b3608515e?auto=format&fit=crop&w=800&q=80', price: 'From $200' },
-    { id: 'wedding-luxury',      title: 'Luxury Bridal Package',     description: 'Premium bridal makeup with hair styling, draping assistance, and touch-ups.', image: 'https://images.unsplash.com/photo-1607779097040-17baf87ddab0?auto=format&fit=crop&w=800&q=80', price: 'From $300' },
-  ]},
-  { category: 'other', items: [
-    { id: 'festive-makeup',    title: 'Festive Makeup',           description: 'Special makeup for celebrations like Diwali, Eid, Christmas, etc.',               image: 'https://images.unsplash.com/photo-1576426863848-c21f53c60b19?auto=format&fit=crop&w=800&q=80', price: 'From $70'  },
-    { id: 'photoshoot-makeup', title: 'Modeling/Photoshoot Makeup', description: 'Camera-ready makeup that looks perfect in photographs.',                       image: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80', price: 'From $120' },
-    { id: 'office-makeup',    title: 'Office/Interview Looks',    description: 'Professional makeup for workplace environments and interviews.',                  image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80', price: 'From $60'  },
-  ]},
+/* ─── Static copy (feature content only — no prices, counts or ratings) ─── */
+const REASONS = [
+  { icon: Award,    title: 'Certified Experts',   desc: 'Professionally trained artists who keep up with the latest techniques.' },
+  { icon: Shield,   title: 'Skin-Safe Products',  desc: 'Quality, long-wear products chosen to be gentle on your skin.' },
+  { icon: Heart,    title: 'Personalised Styles', desc: 'Every look is planned around your features, skin tone and event.' },
+  { icon: Clock,    title: 'Punctual & Reliable', desc: 'We respect your schedule — sessions start on time.' },
+  { icon: Camera,   title: 'Photo-Ready Finish',  desc: 'Looks designed to photograph beautifully in any lighting.' },
+  { icon: Scissors, title: 'Full Hair Service',   desc: 'Complete hair styling to finish your look, beyond makeup.' },
 ];
 
-/* ─── Packages ──────────────────────────────────────────────────────── */
-const packages = [
-  {
-    icon: Layers,
-    name: 'Basic Beauty',
-    tagline: 'Everyday Glam',
-    price: 'From $50',
-    desc: 'Perfect for casual events, birthdays, and everyday occasions when you want to look polished without the full works.',
-    features: ['Foundation & concealer', 'Eye shadow & liner', 'Lip colour of your choice', 'Setting spray finish', 'Up to 45-min session'],
-    cta: 'Book Basic',
-    highlight: false,
-    badge: null,
-  },
-  {
-    icon: Star,
-    name: 'Standard Beauty',
-    tagline: 'Occasion Ready',
-    price: 'From $100',
-    desc: 'Our most popular package — ideal for receptions, puberty ceremonies, and any event where you want to truly stand out.',
-    features: ['Everything in Basic', 'Contouring & highlighting', 'Lash application', 'Long-wear products', 'Up to 75-min session', 'Mini touch-up kit'],
-    cta: 'Book Standard',
-    highlight: true,
-    badge: '★ Most Popular',
-  },
-  {
-    icon: Crown,
-    name: 'Premium Bridal',
-    tagline: 'Bridal Luxury',
-    price: 'From $200',
-    desc: 'The ultimate bridal experience. Full-glam artistry, airbrush finish, and a pre-event consultation included.',
-    features: ['Everything in Standard', 'Airbrush foundation', 'Pre-event consultation', 'Trial session included', 'Full-day touch-up kit', 'Priority booking slot'],
-    cta: 'Book Premium',
-    highlight: false,
-    badge: null,
-  },
-];
+const PRICE_RANGES = [
+  { v: 'any',        label: 'Any price',           min: 0,     max: Infinity },
+  { v: 'under-3000', label: 'Under Rs. 3,000',     min: 0,     max: 2999 },
+  { v: '3000-6000',  label: 'Rs. 3,000 – 6,000',   min: 3000,  max: 6000 },
+  { v: '6000-10000', label: 'Rs. 6,000 – 10,000',  min: 6001,  max: 10000 },
+  { v: 'over-10000', label: 'Over Rs. 10,000',     min: 10001, max: Infinity },
+] as const;
 
-/* ─── Why Love section data ──────────────────────────────────────────── */
-const reasons = [
-  { icon: Award,   title: 'Certified Experts',    desc: 'Every artist is professionally trained and certified with 100+ hours of practice.' },
-  { icon: Shield,  title: 'Skin-Safe Products',   desc: 'We use only dermatologist-tested, hypoallergenic, premium beauty products.'        },
-  { icon: Heart,   title: 'Personalised Styles',  desc: 'Your look is crafted uniquely for your face shape, tone, and event.'               },
-  { icon: Clock,   title: 'Punctual & Reliable',  desc: 'We respect your time — sessions start on schedule, always.'                        },
-  { icon: Camera,  title: 'Photo-Ready Finish',   desc: 'Our looks are designed to photograph beautifully in all lighting conditions.'       },
-  { icon: Scissors, title: 'Full Hair Service',   desc: 'Beyond makeup — we offer complete hair styling for your perfect look.'              },
-];
+const SORTS = [
+  { v: 'recommended', label: 'Recommended' },
+  { v: 'name',        label: 'Name (A–Z)' },
+  { v: 'price-asc',   label: 'Price: low to high' },
+  { v: 'price-desc',  label: 'Price: high to low' },
+] as const;
 
-const SH = ({ badge, title, subtitle }: { badge: string; title: string; subtitle: string }) => (
-  <div className="text-center mb-14">
-    <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-neru-purple bg-neru-purple/10 px-4 py-1.5 rounded-full mb-4">{badge}</span>
-    <h2 className="text-3xl md:text-4xl font-bold text-neru-darkGray mb-4">{title}</h2>
-    <p className="text-gray-500 max-w-2xl mx-auto text-base leading-relaxed">{subtitle}</p>
-  </div>
+/** Picks an icon from the category slug/name so admins don't have to. */
+function categoryIcon(slug: string, name: string): LucideIcon {
+  const k = `${slug} ${name}`.toLowerCase();
+  if (/wedding|bridal/.test(k)) return Gem;
+  if (/birthday|party/.test(k)) return Gift;
+  if (/puberty|ceremony/.test(k)) return Flower2;
+  if (/reception/.test(k)) return Sparkles;
+  if (/photo|model/.test(k)) return Camera;
+  if (/hair/.test(k)) return Scissors;
+  if (/nail/.test(k)) return Hand;
+  if (/facial|skin/.test(k)) return Palette;
+  if (/other|special|festive/.test(k)) return Star;
+  return Brush;
+}
+
+const PKG_ICONS: Record<string, LucideIcon> = { layers: Layers, star: Star, crown: Crown, sparkles: Sparkles, heart: Heart };
+
+/* ─── Small building blocks ─────────────────────────────────────────── */
+function SectionHead({ badge, title, sub, id }: { badge: string; title: string; sub?: string; id?: string }) {
+  return (
+    <div className="text-center mb-5 md:mb-6">
+      <span className="inline-block text-[11px] font-semibold tracking-[0.18em] uppercase text-[#E91E63] bg-[#FFF0F5] px-3 py-1 rounded-full">{badge}</span>
+      <h2 id={id} className="np-svc-h2 mt-2.5 font-bold text-[#29212A]">{title}</h2>
+      {sub && <p className="mt-2 text-sm text-[#6B7280] max-w-2xl mx-auto leading-relaxed">{sub}</p>}
+    </div>
+  );
+}
+
+const Wrap = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
+  <div className={`max-w-[1360px] mx-auto px-4 md:px-6 lg:px-8 ${className}`}>{children}</div>
 );
 
-const Services = () => (
-  <div className="flex flex-col min-h-screen">
-    <Header />
+const ctrl = 'h-10 rounded-[10px] border border-[#F3DCE5] bg-white text-sm text-[#29212A] focus:outline-none focus:ring-2 focus:ring-[#E91E63]/25 focus:border-[#E91E63]';
 
-    <main className="flex-grow">
+/* ─── Hero (content managed in Admin → Hero Banners, placement "Services page") ── */
+function ServicesHero({ onExplore }: { onExplore: () => void }) {
+  const navigate = useNavigate();
+  const { data } = useQuery({
+    queryKey: ['hero-banners', 'public', 'services'],
+    queryFn: () => heroBannersApi.getPublic('services'),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+  const b = data?.[0];
+  const label = b ? b.subtitle : 'Our Beauty Services';
+  const heading = b?.heading ?? 'Beauty for';
+  const highlight = b ? b.highlightedHeading : 'Every Occasion';
+  const desc = b ? b.description : 'Birthdays, ceremonies, weddings and receptions — professional makeup and hair, styled for you.';
+  const btnLabel = b ? (b.showPrimaryButton ? b.primaryButtonLabel : null) : 'Explore Services';
+  const btnUrl = b?.primaryButtonUrl ?? '/services#services-list';
+  const img = b ? (b.mediaType === 'video' ? b.posterImage || b.desktopImage : b.desktopImage) : null;
+  const mobileImg = b?.mobileImage || img;
 
-      {/* ── Hero ───────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden py-20 md:py-28" style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #6D28D9 50%, #8B5CF6 100%)' }}>
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1588367867362-fb8db888bfdd?auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-12" />
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5 blur-3xl" />
-        <div className="container mx-auto px-4 relative z-10 text-center">
-          <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-white/70 bg-white/15 px-4 py-1.5 rounded-full mb-6">Our Services</span>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-5 leading-tight" style={{ fontFamily: "'Playfair Display', serif" }}>
-            Premium Beauty <br className="hidden sm:block" />
-            <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(to right,#FCD34D,#F59E0B)' }}>Services</span>
+  const go = () => {
+    if (!btnUrl || btnUrl.startsWith('/services#') || btnUrl.startsWith('#')) return onExplore();
+    if (/^https?:\/\//i.test(btnUrl)) window.location.href = btnUrl;
+    else navigate(btnUrl);
+  };
+
+  return (
+    <section className="np-svc-hero relative overflow-hidden" aria-labelledby="services-hero-title">
+      {/* image — stacked on phones, blended to the right on tablet/desktop */}
+      {img && (
+        <>
+          <SafeImage src={mobileImg} alt={b?.imageAlt || ''} {...({ fetchpriority: "high" } as Record<string, string>)} className="md:hidden w-full h-[190px] object-cover object-[70%_30%]" />
+          <div className="np-svc-hero-media hidden md:block absolute inset-y-0 right-0 w-[58%] lg:w-[54%]">
+            <SafeImage src={img} alt={b?.imageAlt || ''} {...({ fetchpriority: "high" } as Record<string, string>)} className="w-full h-full object-cover object-[60%_28%]" />
+          </div>
+        </>
+      )}
+      <span className="np-petal" style={{ left: '46%', top: '18%' }} aria-hidden="true" />
+      <span className="np-petal np-petal-2" style={{ left: '40%', top: '68%' }} aria-hidden="true" />
+      <span className="np-petal np-petal-3" style={{ left: '55%', top: '40%' }} aria-hidden="true" />
+
+      <Wrap className="relative md:h-full flex items-center py-6 md:py-0">
+        <div className="np-svc-rise max-w-[480px]">
+          {label && <span className="inline-block text-[11px] font-semibold tracking-[0.2em] uppercase text-[#BE185D] bg-white/80 border border-[#F9C6D7] px-3 py-1 rounded-full">{label}</span>}
+          <h1 id="services-hero-title" className="np-svc-h1 mt-3 font-bold text-[#29212A] leading-[1.12]">
+            {heading}{highlight && <> <span className="np-grad-text">{highlight}</span></>}
           </h1>
-          <p className="text-lg text-white/80 max-w-2xl mx-auto mb-8">
-            Explore our range of premium makeup services tailored for every special occasion in your life — from intimate celebrations to grand ceremonies.
-          </p>
-          <div className="flex flex-wrap justify-center gap-4 text-sm text-white/70">
-            {['15+ Services', 'Certified Artists', 'Premium Products', 'Same-Day Booking'].map(t => (
-              <span key={t} className="flex items-center gap-1.5"><Check size={14} className="text-neru-gold" />{t}</span>
-            ))}
+          {desc && <p className="mt-2.5 text-sm md:text-[15px] text-[#4B4450] leading-relaxed">{desc}</p>}
+          {btnLabel && (
+            <button onClick={go} className="np-btn-primary mt-4 inline-flex items-center gap-2 h-10 px-5 text-[13px]">
+              {btnLabel} <ArrowRight size={15} />
+            </button>
+          )}
+        </div>
+      </Wrap>
+    </section>
+  );
+}
+
+/* ─── Service card ──────────────────────────────────────────────────── */
+function ServiceCard({ s, categoryName }: { s: SalonService; categoryName?: string }) {
+  const duration = formatDuration(s.durationMinutes);
+  return (
+    <article className="np-svc-card group flex flex-col bg-white rounded-2xl border border-[#F3DCE5] overflow-hidden">
+      <Link to={`/service/${s.serviceId}`} className="relative block h-[172px] overflow-hidden" tabIndex={-1} aria-hidden="true">
+        <SafeImage src={s.image} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+        {categoryName && (
+          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-[11px] font-semibold text-[#BE185D]">{categoryName}</span>
+        )}
+      </Link>
+      <div className="flex flex-col flex-1 p-4">
+        <h3 className="text-base font-semibold text-[#29212A] leading-snug">
+          <Link to={`/service/${s.serviceId}`} className="hover:text-[#E91E63] focus-visible:outline-none focus-visible:underline">{s.title}</Link>
+        </h3>
+        <p className="mt-1 text-sm text-[#6B7280] leading-relaxed line-clamp-2">{s.description}</p>
+        <div className="mt-3 flex items-end justify-between gap-2">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-[#9CA3AF]">{s.price != null ? 'From' : '\u00A0'}</p>
+            <p className="text-lg font-bold text-[#29212A] leading-tight">{formatPrice(s.price)}</p>
           </div>
+          {duration && <span className="inline-flex items-center gap-1 text-xs text-[#6B7280]"><Clock size={13} /> {duration}</span>}
         </div>
-      </section>
-
-      {/* ── Service intro ──────────────────────────────────────── */}
-      <section className="py-14 bg-white border-b border-gray-100">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto text-center">
-            {[
-              { icon: Sparkles, label: 'Birthday & Party',  sub: '3 packages'  },
-              { icon: Heart,    label: 'Bridal & Wedding',  sub: '3 packages'  },
-              { icon: Star,     label: 'Reception Glam',    sub: '3 packages'  },
-              { icon: Camera,   label: 'Photoshoot Ready',  sub: '3 packages'  },
-            ].map(({ icon: Icon, label, sub }) => (
-              <div key={label} className="group p-5 rounded-2xl hover:bg-neru-lightGray transition-colors duration-200">
-                <div className="w-12 h-12 rounded-2xl bg-neru-purple/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform duration-200">
-                  <Icon size={20} className="text-neru-purple" />
-                </div>
-                <p className="font-semibold text-neru-darkGray text-sm">{label}</p>
-                <p className="text-gray-400 text-xs mt-0.5">{sub}</p>
-              </div>
-            ))}
-          </div>
+        <div className="mt-auto pt-4 grid grid-cols-2 gap-2">
+          <Link to={`/service/${s.serviceId}`} className="h-10 inline-flex items-center justify-center rounded-[10px] border border-[#F3DCE5] text-[13px] font-semibold text-[#E91E63] hover:bg-[#FFF0F5] transition">
+            View Details
+          </Link>
+          <Link to={serviceBookingUrl(s)} className="np-btn-primary h-10 inline-flex items-center justify-center text-[13px]">
+            Book Now
+          </Link>
         </div>
-      </section>
+      </div>
+    </article>
+  );
+}
 
-      {/* ════════════════════════════════════════════════════════════
-          ⚠️  EXISTING TABS — NOT MODIFIED (structure/classNames kept identical)
-          ════════════════════════════════════════════════════════════ */}
-      <section className="py-16 bg-neru-lightGray">
-        <div className="container mx-auto px-4">
-          <Tabs defaultValue="birthday" className="w-full">
-            <div className="flex justify-center mb-8">
-              <TabsList className="bg-white/80 p-1">
-                <TabsTrigger value="birthday" className="px-4 py-2">Birthday</TabsTrigger>
-                <TabsTrigger value="puberty" className="px-4 py-2">Puberty Ceremony</TabsTrigger>
-                <TabsTrigger value="reception" className="px-4 py-2">Reception</TabsTrigger>
-                <TabsTrigger value="wedding" className="px-4 py-2">Wedding</TabsTrigger>
-                <TabsTrigger value="other" className="px-4 py-2">Other</TabsTrigger>
-              </TabsList>
-            </div>
+function CardSkeleton() {
+  return (
+    <div className="bg-white rounded-2xl border border-[#F3DCE5] overflow-hidden animate-pulse">
+      <div className="h-[172px] bg-[#FFF0F5]" />
+      <div className="p-4 space-y-2.5"><div className="h-4 w-2/3 bg-[#FDE7EF] rounded" /><div className="h-3 bg-[#FDF2F6] rounded" /><div className="h-3 w-4/5 bg-[#FDF2F6] rounded" /><div className="h-10 bg-[#FDF2F6] rounded-[10px] mt-4" /></div>
+    </div>
+  );
+}
 
-            {services.map((service) => (
-              <TabsContent key={service.category} value={service.category} className="mt-0">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {service.items.map((item) => (
-                    <CategoryCard
-                      key={item.id}
-                      id={item.id}
-                      title={item.title}
-                      description={item.description}
-                      image={item.image}
-                      price={item.price}
-                    />
-                  ))}
-                </div>
-                <div className="mt-12 text-center">
-                  <Link
-                    to="/booking"
-                    className="inline-flex items-center gap-2 px-7 py-3 text-sm font-semibold text-white bg-neru-purple rounded-full shadow-md hover:bg-purple-600 hover:-translate-y-0.5 transition-all duration-200"
-                  >
-                    Book This Service <ArrowRight size={15} />
-                  </Link>
-                </div>
-              </TabsContent>
-            ))}
-          </Tabs>
+/* ─── Pricing card ──────────────────────────────────────────────────── */
+function PackageCard({ p }: { p: ServicePackage }) {
+  const Icon = PKG_ICONS[p.icon] ?? Sparkles;
+  const duration = formatDuration(p.durationMinutes);
+  const hi = p.featured;
+  return (
+    <div className={`relative flex flex-col bg-white rounded-2xl p-5 border ${hi ? 'border-[#E91E63]/60 shadow-[0_8px_28px_-12px_rgba(233,30,99,0.35)]' : 'border-[#F3DCE5]'}`}>
+      {hi && p.badge && (
+        <span className="absolute -top-2.5 right-5 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white" style={{ background: 'var(--np-gradient)' }}>{p.badge}</span>
+      )}
+      <div className="flex items-center gap-3">
+        <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${hi ? 'text-white' : 'text-[#E91E63] bg-[#FFF0F5]'}`} style={hi ? { background: 'var(--np-gradient)' } : undefined}>
+          <Icon size={18} />
+        </span>
+        <div>
+          <h3 className="text-[17px] font-semibold text-[#29212A] leading-tight">{p.name}</h3>
+          {p.subtitle && <p className="text-xs text-[#6B7280]">{p.subtitle}</p>}
         </div>
-      </section>
+      </div>
+      <div className="mt-4 flex items-baseline gap-2 flex-wrap">
+        {p.price != null && <span className="text-xs text-[#9CA3AF] uppercase tracking-wider">From</span>}
+        <span className={`${p.price != null ? 'text-[26px]' : 'text-xl'} font-bold text-[#29212A] leading-none`}>{formatPrice(p.price)}</span>
+        {duration && <span className="text-xs text-[#6B7280] inline-flex items-center gap-1"><Clock size={12} /> {duration}</span>}
+      </div>
+      {p.description && <p className="mt-3 text-sm text-[#6B7280] leading-relaxed">{p.description}</p>}
+      {p.features.length > 0 && (
+        <ul className="mt-4 space-y-2 flex-1">
+          {p.features.map((f) => (
+            <li key={f} className="flex items-start gap-2 text-sm text-[#4B4450]">
+              <span className="mt-0.5 w-4 h-4 rounded-full bg-[#FFF0F5] text-[#E91E63] flex items-center justify-center flex-shrink-0"><Check size={10} strokeWidth={3} /></span>
+              {f}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        to={packageBookingUrl(p)}
+        className={`mt-5 h-10 inline-flex items-center justify-center text-[13px] font-semibold ${hi ? 'np-btn-primary' : 'rounded-[10px] border border-[#F3DCE5] text-[#E91E63] hover:bg-[#FFF0F5] transition'}`}
+      >
+        Book {p.name}
+      </Link>
+    </div>
+  );
+}
 
-      {/* ── Why customers love our services ───────────────────── */}
-      <section className="py-20 bg-white">
-        <div className="container mx-auto px-4">
-          <SH badge="Why Us" title="Why Customers Love Our Services" subtitle="Every service is crafted with care, skill, and premium products to ensure you look and feel your absolute best." />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
-            {reasons.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="group flex items-start gap-4 p-6 rounded-2xl bg-neru-lightGray hover:bg-white hover:shadow-lg hover:-translate-y-1 transition-all duration-300 border border-transparent hover:border-gray-100">
-                <div className="w-11 h-11 rounded-2xl bg-neru-purple/10 flex items-center justify-center flex-shrink-0 group-hover:bg-neru-purple group-hover:scale-110 transition-all duration-200">
-                  <Icon size={18} className="text-neru-purple group-hover:text-white transition-colors" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-neru-darkGray mb-1 text-sm">{title}</h3>
-                  <p className="text-gray-500 text-sm leading-relaxed">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+/* ═══ Page ═════════════════════════════════════════════════════════════ */
+const Services = () => {
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const category = params.get('category') ?? 'all';
+  const [search, setSearch] = useState('');
+  const [range, setRange] = useState<(typeof PRICE_RANGES)[number]['v']>('any');
+  const [sort, setSort] = useState<(typeof SORTS)[number]['v']>('recommended');
 
-      {/* ── Before & After ─────────────────────────────────────── */}
-      <section className="py-20 bg-gradient-to-br from-neru-lightGray to-neru-pink/20">
-        <div className="container mx-auto px-4">
-          <SH badge="Results" title="Before & After" subtitle="Real transformations from real clients — see what our expert artists can do for you." />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            {[
-              { label: 'Bridal Transformation',  before: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80', after: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?auto=format&fit=crop&w=400&q=80' },
-              { label: 'Reception Glow',          before: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80', after: 'https://images.unsplash.com/photo-1578632292335-df3abbb0d586?auto=format&fit=crop&w=400&q=80' },
-              { label: 'Birthday Party Glam',    before: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=400&q=80', after: 'https://images.unsplash.com/photo-1596704017254-9b80443994d7?auto=format&fit=crop&w=400&q=80' },
-            ].map(({ label, before, after }) => (
-              <div key={label} className="rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-shadow bg-white">
-                <div className="relative grid grid-cols-2 h-56">
-                  <div className="relative overflow-hidden">
-                    <img src={before} alt="Before" className="w-full h-full object-cover" />
-                    <span className="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded">BEFORE</span>
-                  </div>
-                  <div className="relative overflow-hidden">
-                    <img src={after} alt="After" className="w-full h-full object-cover" />
-                    <span className="absolute top-2 right-2 bg-neru-purple text-white text-[10px] font-bold px-2 py-0.5 rounded">AFTER</span>
-                  </div>
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-0.5 h-full bg-white/50 z-10" />
-                </div>
-                <div className="p-4 text-center">
-                  <p className="font-semibold text-neru-darkGray text-sm">{label}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+  const servicesQ = useQuery({ queryKey: ['services', 'public'], queryFn: () => servicesApi.list(), staleTime: 30_000, refetchOnWindowFocus: true });
+  const catsQ = useQuery({ queryKey: ['service-categories', 'active'], queryFn: () => serviceCategoriesApi.getActive(), staleTime: 60_000 });
+  const pkgQ = useQuery({ queryKey: ['service-packages', 'public'], queryFn: () => packagesApi.list(), staleTime: 30_000, refetchOnWindowFocus: true });
+  const baQ = useQuery({ queryKey: ['before-after', 'active'], queryFn: () => galleryApi.getBeforeAfter(true), staleTime: 60_000 });
 
-      {/* ── Packages ───────────────────────────────────────────── */}
-      <section className="py-20 bg-white">
-        <div className="container mx-auto px-4">
-          <SH badge="Packages & Pricing" title="Choose Your Perfect Package" subtitle="Transparent pricing with no hidden fees. All packages include professional artistry and premium products." />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto items-start">
-            {packages.map(({ icon: Icon, name, tagline, price, desc, features, cta, highlight, badge }) => (
-              <div
-                key={name}
-                className={`relative rounded-2xl border flex flex-col overflow-hidden transition-all duration-300
-                  ${highlight
-                    ? 'border-neru-purple shadow-2xl shadow-neru-purple/20 scale-105'
-                    : 'border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1'}`}
-              >
-                {badge && (
-                  <div className="py-1.5 text-center text-xs font-bold text-white tracking-widest uppercase" style={{ background: 'linear-gradient(to right, #7C3AED, #8B5CF6)' }}>
-                    {badge}
-                  </div>
-                )}
-                <div className={`p-7 flex flex-col h-full ${badge ? '' : 'pt-7'}`}>
-                  <div className="flex items-center gap-3 mb-5">
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${highlight ? 'bg-neru-purple' : 'bg-neru-lightGray'}`}>
-                      <Icon size={19} className={highlight ? 'text-white' : 'text-neru-purple'} />
-                    </div>
-                    <div>
-                      <p className="font-bold text-neru-darkGray leading-none">{name}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{tagline}</p>
-                    </div>
-                  </div>
-                  <p className="text-3xl font-extrabold text-neru-darkGray mb-3">{price}</p>
-                  <p className="text-gray-500 text-sm leading-relaxed mb-6">{desc}</p>
-                  <ul className="space-y-2.5 mb-8 flex-grow">
-                    {features.map(f => (
-                      <li key={f} className="flex items-start gap-2.5 text-sm text-gray-600">
-                        <span className={`mt-0.5 w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 ${highlight ? 'bg-neru-purple' : 'bg-neru-purple/15'}`}>
-                          <Check size={10} className={highlight ? 'text-white' : 'text-neru-purple'} />
-                        </span>
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    to="/booking"
-                    className={`w-full py-3 rounded-xl text-sm font-semibold text-center transition-all duration-200 ${
-                      highlight
-                        ? 'bg-neru-purple text-white hover:bg-purple-700 shadow-md'
-                        : 'border-2 border-neru-purple/25 text-neru-purple hover:bg-neru-purple hover:text-white'
+  const services = useMemo(() => servicesQ.data ?? [], [servicesQ.data]);
+
+  /* Categories that actually have services, in admin order, with live counts. */
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    services.forEach((s) => counts.set(s.category, (counts.get(s.category) ?? 0) + 1));
+    return (catsQ.data ?? [])
+      .filter((c) => counts.has(c.slug))
+      .map((c) => ({ slug: c.slug, name: c.name, count: counts.get(c.slug)!, Icon: categoryIcon(c.slug, c.name) }));
+  }, [services, catsQ.data]);
+  const catName = useMemo(() => Object.fromEntries(categories.map((c) => [c.slug, c.name])), [categories]);
+
+  const setCategory = (slug: string) => {
+    const next = new URLSearchParams(params);
+    if (slug === 'all') next.delete('category'); else next.set('category', slug);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const r = PRICE_RANGES.find((x) => x.v === range)!;
+    const list = services.filter((s) =>
+      (category === 'all' || s.category === category) &&
+      (!q || s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)) &&
+      (range === 'any' || (s.price != null && s.price >= r.min && s.price <= r.max)));
+    const byPrice = (a: SalonService, b: SalonService, dir: 1 | -1) =>
+      ((a.price ?? Infinity) - (b.price ?? Infinity)) * dir;
+    if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === 'price-asc') list.sort((a, b) => byPrice(a, b, 1));
+    if (sort === 'price-desc') list.sort((a, b) => (a.price == null ? 1 : b.price == null ? -1 : b.price - a.price));
+    return list;
+  }, [services, category, search, range, sort]);
+
+  const hasFilters = category !== 'all' || !!search.trim() || range !== 'any' || sort !== 'recommended';
+  const clearFilters = () => { setSearch(''); setRange('any'); setSort('recommended'); setCategory('all'); };
+
+  const scrollToList = () => document.getElementById('services-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  useEffect(() => {
+    if (location.hash) {
+      const t = setTimeout(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 150);
+      return () => clearTimeout(t);
+    }
+  }, [location.hash]);
+
+  const pairs = baQ.data ?? [];
+  const packages = pkgQ.data ?? [];
+
+  return (
+    <div className="flex flex-col min-h-screen">
+      <Header />
+
+      <main className="np-svc flex-grow">
+        <ServicesHero onExplore={scrollToList} />
+
+        {/* ── Categories + toolbar + cards ─────────────────────────── */}
+        <section id="services-list" className="scroll-mt-20 pt-5 md:pt-6 pb-8 md:pb-10" aria-label="Service packages">
+          <Wrap>
+            {/* unified category navigation */}
+            <div className="np-svc-cats flex gap-2.5 overflow-x-auto pb-1.5 -mx-4 px-4 md:mx-0 md:px-0" role="tablist" aria-label="Service categories">
+              {[{ slug: 'all', name: 'All Services', count: services.length, Icon: LayoutGrid }, ...categories].map(({ slug, name, count, Icon }) => {
+                const on = category === slug;
+                return (
+                  <button
+                    key={slug}
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setCategory(slug)}
+                    className={`flex-shrink-0 flex items-center gap-2.5 h-16 pl-2.5 pr-4 rounded-xl border text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E91E63]/40 ${
+                      on ? 'bg-[#FFF0F5] border-[#E91E63]/50' : 'bg-white border-[#F3DCE5] hover:border-[#F9A8C4]'
                     }`}
                   >
-                    {cta}
-                  </Link>
-                </div>
+                    <span className={`w-10 h-10 rounded-lg flex items-center justify-center ${on ? 'text-white' : 'text-[#E91E63] bg-[#FFF0F5]'}`} style={on ? { background: 'var(--np-gradient)' } : undefined}>
+                      <Icon size={18} />
+                    </span>
+                    <span>
+                      <span className={`block text-[13px] font-semibold whitespace-nowrap ${on ? 'text-[#BE185D]' : 'text-[#29212A]'}`}>{name}</span>
+                      <span className="block text-[11px] text-[#6B7280]">{servicesQ.isLoading ? '…' : `${count} package${count === 1 ? '' : 's'}`}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* toolbar */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <label className="relative flex-1 min-w-[200px]">
+                <span className="sr-only">Search services</span>
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+                <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search services…" className={`${ctrl} w-full pl-9 pr-3`} />
+              </label>
+              <label className="flex-1 sm:flex-none min-w-[150px]">
+                <span className="sr-only">Category</span>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${ctrl} w-full sm:w-auto px-3`}>
+                  <option value="all">All categories</option>
+                  {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                </select>
+              </label>
+              <label className="flex-1 sm:flex-none min-w-[150px]">
+                <span className="sr-only">Price range</span>
+                <select value={range} onChange={(e) => setRange(e.target.value as typeof range)} className={`${ctrl} w-full sm:w-auto px-3`}>
+                  {PRICE_RANGES.map((r) => <option key={r.v} value={r.v}>{r.label}</option>)}
+                </select>
+              </label>
+              <label className="flex-1 sm:flex-none min-w-[150px]">
+                <span className="sr-only">Sort by</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className={`${ctrl} w-full sm:w-auto px-3`}>
+                  {SORTS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+                </select>
+              </label>
+              {hasFilters && (
+                <button onClick={clearFilters} className="h-10 px-3 inline-flex items-center gap-1 rounded-[10px] text-[13px] font-semibold text-[#E91E63] hover:bg-[#FFF0F5]">
+                  <X size={14} /> Clear
+                </button>
+              )}
+              <p className="w-full sm:w-auto sm:ml-auto text-xs text-[#6B7280]" aria-live="polite">
+                {servicesQ.isLoading ? 'Loading services…' : `${filtered.length} of ${services.length} services`}
+              </p>
+            </div>
+
+            {/* cards */}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+              {servicesQ.isLoading && Array.from({ length: 6 }, (_, i) => <CardSkeleton key={i} />)}
+              {!servicesQ.isLoading && filtered.map((s) => <ServiceCard key={s.serviceId} s={s} categoryName={category === 'all' ? catName[s.category] : undefined} />)}
+            </div>
+
+            {servicesQ.isError && (
+              <div className="mt-4 rounded-2xl border border-red-100 bg-red-50 p-6 text-center text-sm text-red-700">
+                We couldn't load our services right now. Please refresh the page or <Link to="/contact" className="underline font-semibold">contact us</Link>.
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+            )}
+            {!servicesQ.isLoading && !servicesQ.isError && filtered.length === 0 && (
+              <div className="mt-4 rounded-2xl border border-[#F3DCE5] bg-white p-8 text-center">
+                <Search className="mx-auto text-[#F9A8C4]" size={28} />
+                <p className="mt-2 font-semibold text-[#29212A]">No services match your filters</p>
+                <p className="text-sm text-[#6B7280]">Try a different search or price range.</p>
+                {hasFilters && <button onClick={clearFilters} className="mt-3 text-sm font-semibold text-[#E91E63] hover:underline">Clear all filters</button>}
+              </div>
+            )}
+          </Wrap>
+        </section>
 
-      {/* ── Custom Requests (original) ─────────────────────────── */}
-      <section className="py-16 bg-neru-lightGray">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto text-center">
-            <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-neru-purple bg-neru-purple/10 px-4 py-1.5 rounded-full mb-5">Custom Services</span>
-            <h2 className="text-3xl font-bold text-neru-darkGray mb-5">Need Something Special?</h2>
-            <p className="text-gray-600 mb-8 leading-relaxed">
-              Can't find exactly what you're looking for? We offer fully customised makeup services tailored to your specific needs, preferences, and budget.
-            </p>
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-semibold text-white rounded-full shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
-              style={{ background: 'linear-gradient(135deg,#B45309,#D4A53F)' }}
-            >
-              Contact Us for Custom Services <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+        {/* ── Why customers love us ───────────────────────────────── */}
+        <section className="bg-white py-8 md:py-10 border-y border-[#F3DCE5]">
+          <Wrap>
+            <SectionHead badge="Why Us" title="Why Customers Love Our Services" />
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+              {REASONS.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="flex items-start gap-3 p-4 rounded-xl bg-[#FFF7F8] border border-[#F3DCE5]">
+                  <span className="w-9 h-9 rounded-lg bg-white text-[#E91E63] flex items-center justify-center flex-shrink-0 border border-[#F3DCE5]"><Icon size={17} /></span>
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-[#29212A]">{title}</h3>
+                    <p className="mt-0.5 text-[13px] text-[#6B7280] leading-relaxed">{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Wrap>
+        </section>
 
-    </main>
-    <Footer />
-  </div>
-);
+        {/* ── Before & After (genuine pairs from Admin → Gallery) ─── */}
+        <section className="py-8 md:py-10" aria-labelledby="ba-title">
+          <Wrap>
+            <SectionHead id="ba-title" badge="Results" title="Before & After" sub={pairs.length ? 'Drag the handle to compare real client transformations.' : undefined} />
+            {pairs.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+                {pairs.map((p) => (
+                  <figure key={p.pairId ?? p.id} className="bg-white rounded-2xl border border-[#F3DCE5] overflow-hidden">
+                    <BeforeAfterSlider before={p.beforeImage} after={p.afterImage} title={p.title} />
+                    <figcaption className="px-4 py-3">
+                      <p className="text-[15px] font-semibold text-[#29212A]">{p.title}</p>
+                      {p.serviceType && <p className="text-xs text-[#6B7280]">{p.serviceType}</p>}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className="max-w-xl mx-auto rounded-2xl border border-dashed border-[#F3DCE5] bg-white px-6 py-7 text-center">
+                <ImageOff className="mx-auto text-[#F9A8C4]" size={26} />
+                <p className="mt-2 font-semibold text-[#29212A]">Transformations coming soon</p>
+                <p className="text-sm text-[#6B7280]">We only share real client results, with permission. Meanwhile, browse our recent work.</p>
+                <Link to="/gallery" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#E91E63] hover:underline">View gallery <ArrowRight size={14} /></Link>
+              </div>
+            )}
+          </Wrap>
+        </section>
+
+        {/* ── Packages & pricing ──────────────────────────────────── */}
+        {(pkgQ.isLoading || packages.length > 0) && (
+          <section id="packages" className="bg-white py-8 md:py-10 border-y border-[#F3DCE5] scroll-mt-20">
+            <Wrap>
+              <SectionHead badge="Packages & Pricing" title="Choose Your Perfect Package" sub="Professional artistry and quality products in every package." />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 max-w-5xl mx-auto pt-2">
+                {pkgQ.isLoading
+                  ? Array.from({ length: 3 }, (_, i) => <div key={i} className="h-80 rounded-2xl bg-[#FFF7F8] border border-[#F3DCE5] animate-pulse" />)
+                  : packages.map((p) => <PackageCard key={p.packageId} p={p} />)}
+              </div>
+            </Wrap>
+          </section>
+        )}
+
+        {/* ── Custom services ─────────────────────────────────────── */}
+        <section className="pt-8 md:pt-10 pb-10 md:pb-12">
+          <Wrap>
+            <div className="relative overflow-hidden rounded-2xl border border-[#F9D5C2] px-5 py-6 md:px-8 md:py-7 flex flex-col md:flex-row md:items-center gap-4 md:gap-8"
+              style={{ background: 'linear-gradient(120deg,#FFF0F5 0%,#FFF1EA 60%,#FFE9DC 100%)' }}>
+              <Flower2 className="absolute -right-4 -bottom-6 text-[#F9A8C4]/40 hidden md:block" size={130} aria-hidden="true" />
+              <div className="relative flex-1">
+                <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#E91E63]">Custom Services</span>
+                <h2 className="np-svc-h2 mt-1 font-bold text-[#29212A]">Need Something Special?</h2>
+                <p className="mt-1.5 text-sm text-[#6B7280] max-w-xl">Can't find exactly what you need? We create fully customised looks for your occasion, preferences and budget.</p>
+              </div>
+              <Link to="/contact" className="relative np-btn-primary h-10 px-5 inline-flex items-center justify-center gap-2 text-[13px] whitespace-nowrap self-start md:self-auto">
+                Contact Us for Custom Services <ArrowRight size={15} />
+              </Link>
+            </div>
+          </Wrap>
+        </section>
+
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
 
 export default Services;

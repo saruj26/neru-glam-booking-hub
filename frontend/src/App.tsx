@@ -28,6 +28,7 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminServiceCategories from "./pages/admin/AdminServiceCategories";
 import AdminGallery from "./pages/admin/AdminGallery";
 import AdminBeautyTips from "./pages/admin/AdminBeautyTips";
+import AdminHeroBanners from "./pages/admin/AdminHeroBanners";
 import BeautyTips from "./pages/BeautyTips";
 import BeautyTipDetail from "./pages/BeautyTipDetail";
 
@@ -44,6 +45,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/services" element={<Services />} />
             <Route path="/service/:id" element={<ServiceDetail />} />
+            <Route path="/services/:id" element={<ServiceDetail />} />
             <Route path="/booking" element={<Booking />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/gallery" element={<Gallery />} />
@@ -63,6 +65,7 @@ const App = () => (
             <Route path="/admin/service-categories" element={<AdminServiceCategories />} />
             <Route path="/admin/gallery" element={<AdminGallery />} />
             <Route path="/admin/beauty-tips" element={<AdminBeautyTips />} />
+            <Route path="/admin/hero-banners" element={<AdminHeroBanners />} />
             <Route path="/beauty-tips" element={<BeautyTips />} />
             <Route path="/beauty-tips/:id" element={<BeautyTipDetail />} />
             <Route path="*" element={<NotFound />} />

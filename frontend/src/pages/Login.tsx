@@ -10,6 +10,7 @@ import { toast } from "@/components/ui/use-toast";
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { Eye, EyeOff, Mail, Lock, Sparkles, ShieldCheck, Star, Calendar, ArrowRight, Check } from 'lucide-react';
+import neruLogo from '@/assets/neru-logo-rose.png';
 
 /* ─── Schema — UNCHANGED ─────────────────────────────────────────── */
 const formSchema = z.object({
@@ -60,16 +61,16 @@ const Login = () => {
           {/* ── LEFT PANEL ──────────────────────────────────────── */}
           <div
             className="hidden lg:flex lg:w-[45%] flex-col justify-between p-12 relative overflow-hidden"
-            style={{ background: 'linear-gradient(160deg,#1e0940 0%,#3B0764 25%,#5B21B6 55%,#7C3AED 80%,#9333EA 100%)' }}
+            style={{ background: 'linear-gradient(160deg,#4A0D25 0%,#831843 25%,#BE185D 55%,#E91E63 80%,#DB2777 100%)' }}
           >
             {/* layered decorative elements */}
-            <div className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full opacity-20" style={{ background: 'radial-gradient(circle,#FCD34D,transparent 70%)' }} />
-            <div className="absolute -bottom-40 -right-24 w-[32rem] h-[32rem] rounded-full opacity-12" style={{ background: 'radial-gradient(circle,#F9A8D4,transparent 65%)' }} />
-            <div className="absolute top-1/2 -left-20 w-72 h-72 rounded-full opacity-8" style={{ background: 'radial-gradient(circle,#A78BFA,transparent 70%)' }} />
+            <div className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full opacity-20" style={{ background: 'radial-gradient(circle,#FDBA74,transparent 70%)' }} />
+            <div className="absolute -bottom-40 -right-24 w-[32rem] h-[32rem] rounded-full opacity-[0.12]" style={{ background: 'radial-gradient(circle,#F9A8D4,transparent 65%)' }} />
+            <div className="absolute top-1/2 -left-20 w-72 h-72 rounded-full opacity-[0.08]" style={{ background: 'radial-gradient(circle,#FDA4AF,transparent 70%)' }} />
 
             {/* geometric accent lines */}
-            <div className="absolute top-0 right-0 w-px h-full opacity-10" style={{ background: 'linear-gradient(180deg,transparent,#FCD34D,transparent)' }} />
-            <div className="absolute top-0 left-0 right-0 h-px opacity-20" style={{ background: 'linear-gradient(90deg,transparent,rgba(212,165,63,0.8),transparent)' }} />
+            <div className="absolute top-0 right-0 w-px h-full opacity-10" style={{ background: 'linear-gradient(180deg,transparent,#FDBA74,transparent)' }} />
+            <div className="absolute top-0 left-0 right-0 h-px opacity-20" style={{ background: 'linear-gradient(90deg,transparent,rgba(249,115,22,0.8),transparent)' }} />
 
             {/* hero image overlay */}
             <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80')] bg-cover bg-center opacity-[0.08]" />
@@ -82,15 +83,15 @@ const Login = () => {
                   <div
                     className="w-13 h-13 w-[52px] h-[52px] rounded-2xl flex items-center justify-center"
                     style={{
-                      background: 'linear-gradient(135deg,rgba(212,165,63,0.35),rgba(212,165,63,0.12))',
-                      border: '1.5px solid rgba(212,165,63,0.65)',
-                      boxShadow: '0 0 24px rgba(212,165,63,0.25)',
+                      background: 'linear-gradient(135deg,rgba(249,115,22,0.35),rgba(249,115,22,0.12))',
+                      border: '1.5px solid rgba(249,115,22,0.65)',
+                      boxShadow: '0 0 24px rgba(249,115,22,0.25)',
                     }}
                   >
-                    <Sparkles size={22} className="text-amber-300" />
+                    <Sparkles size={22} className="text-orange-300" />
                   </div>
                   {/* live dot */}
-                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-purple-900 animate-pulse" />
+                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-pink-900 animate-pulse" />
                 </div>
 
                 {/* Brand name + badge */}
@@ -104,8 +105,8 @@ const Login = () => {
                     </p>
                     {/* Premium badge */}
                     <span
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-[0.15em] uppercase text-amber-900 flex-shrink-0"
-                      style={{ background: 'linear-gradient(135deg,#FCD34D,#F59E0B)', boxShadow: '0 2px 8px rgba(245,158,11,0.4)' }}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-[0.15em] uppercase text-orange-900 flex-shrink-0"
+                      style={{ background: 'linear-gradient(135deg,#FDBA74,#FB923C)', boxShadow: '0 2px 8px rgba(251,146,60,0.4)' }}
                     >
                       ✦ PREMIUM
                     </span>
@@ -115,7 +116,7 @@ const Login = () => {
               </div>
 
               {/* gold separator */}
-              <div className="h-px" style={{ background: 'linear-gradient(90deg,rgba(212,165,63,0.7),rgba(212,165,63,0.15),transparent)' }} />
+              <div className="h-px" style={{ background: 'linear-gradient(90deg,rgba(249,115,22,0.7),rgba(249,115,22,0.15),transparent)' }} />
             </div>
 
             {/* ── Centre Content ── */}
@@ -123,8 +124,8 @@ const Login = () => {
               <div>
                 {/* Eyebrow label */}
                 <div className="flex items-center gap-2 mb-5">
-                  <div className="h-px w-8" style={{ background: 'linear-gradient(90deg,#FCD34D,transparent)' }} />
-                  <p className="text-amber-300 text-[10px] font-bold tracking-[0.28em] uppercase">Welcome Back</p>
+                  <div className="h-px w-8" style={{ background: 'linear-gradient(90deg,#FDBA74,transparent)' }} />
+                  <p className="text-orange-300 text-[10px] font-bold tracking-[0.28em] uppercase">Welcome Back</p>
                 </div>
 
                 <h2
@@ -135,13 +136,13 @@ const Login = () => {
                   <br />
                   <span
                     className="text-transparent bg-clip-text"
-                    style={{ backgroundImage: 'linear-gradient(100deg,#FCD34D 0%,#F59E0B 50%,#FBBF24 100%)' }}
+                    style={{ backgroundImage: 'linear-gradient(100deg,#FDBA74 0%,#FB923C 50%,#FDBA74 100%)' }}
                   >
                     Creating Confidence
                   </span>
                 </h2>
 
-                <p className="text-purple-200/80 mt-4 text-sm leading-relaxed max-w-[300px]">
+                <p className="text-pink-200/80 mt-4 text-sm leading-relaxed max-w-[300px]">
                   Your beauty journey continues here. Sign in to access your appointments, exclusive offers, and personalised beauty tips.
                 </p>
               </div>
@@ -153,16 +154,16 @@ const Login = () => {
                     <div
                       className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200"
                       style={{
-                        background: 'rgba(212,165,63,0.15)',
-                        border: '1px solid rgba(212,165,63,0.4)',
+                        background: 'rgba(249,115,22,0.15)',
+                        border: '1px solid rgba(249,115,22,0.4)',
                         boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
                       }}
                     >
-                      <Icon size={14} className="text-amber-300" />
+                      <Icon size={14} className="text-orange-300" />
                     </div>
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-amber-400/50 text-[10px] font-bold flex-shrink-0">0{i + 1}</span>
-                      <span className="text-purple-100 text-sm">{text}</span>
+                      <span className="text-orange-400/50 text-[10px] font-bold flex-shrink-0">0{i + 1}</span>
+                      <span className="text-pink-100 text-sm">{text}</span>
                     </div>
                   </li>
                 ))}
@@ -171,14 +172,14 @@ const Login = () => {
               {/* divider + quote */}
               <div className="pt-5 border-t border-white/10 space-y-2">
                 <div className="flex gap-2">
-                  <span className="text-amber-400 text-2xl leading-none mt-[-4px] flex-shrink-0">"</span>
-                  <p className="text-purple-200/65 text-xs italic leading-relaxed">
+                  <span className="text-orange-400 text-2xl leading-none mt-[-4px] flex-shrink-0">"</span>
+                  <p className="text-pink-200/65 text-xs italic leading-relaxed">
                     We don't just do makeup — we build confidence, one brushstroke at a time.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 pl-6">
-                  <div className="h-px w-6 bg-amber-400/40" />
-                  <p className="text-amber-300/65 text-[10px] font-semibold tracking-wide">Neru Priya, Founder</p>
+                  <div className="h-px w-6 bg-orange-400/40" />
+                  <p className="text-orange-300/65 text-[10px] font-semibold tracking-wide">Neru Priya, Founder</p>
                 </div>
               </div>
             </div>
@@ -196,24 +197,21 @@ const Login = () => {
                   style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)' }}
                 >
                   <p className="text-sm mb-1">{icon}</p>
-                  <p className="text-amber-300 font-extrabold text-base leading-none">{val}</p>
-                  <p className="text-purple-200/50 text-[9px] mt-1 font-medium tracking-wide">{lbl}</p>
+                  <p className="text-orange-300 font-extrabold text-base leading-none">{val}</p>
+                  <p className="text-pink-200/50 text-[9px] mt-1 font-medium tracking-wide">{lbl}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* ── RIGHT PANEL ─────────────────────────────────────── */}
-          <div className="flex-1 flex items-center justify-center bg-[#FDF8F5] px-6 py-14 lg:px-14">
+          <div className="flex-1 flex items-center justify-center bg-[#FFF7F8] px-6 py-14 lg:px-14">
             <div className="w-full max-w-[420px] space-y-8 animate-fade-in">
 
               {/* mobile logo */}
-              <div className="lg:hidden flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
-                  <Sparkles size={14} className="text-white" />
-                </div>
-                <span className="font-bold text-neru-purple" style={{ fontFamily: "'Playfair Display',serif" }}>Neru Beauty</span>
-              </div>
+              <Link to="/" className="lg:hidden inline-block mb-2">
+                <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
+              </Link>
 
               {/* heading */}
               <div>
@@ -240,7 +238,7 @@ const Login = () => {
                           <Input
                             placeholder="your@email.com"
                             {...field}
-                            className="pl-10 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50 transition-all"
+                            className="pl-10 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 transition-all"
                           />
                         </div>
                       </FormControl>
@@ -259,7 +257,7 @@ const Login = () => {
                             type={showPwd ? 'text' : 'password'}
                             placeholder="••••••••"
                             {...field}
-                            className="pl-10 pr-11 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50 transition-all"
+                            className="pl-10 pr-11 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 transition-all"
                           />
                           <button
                             type="button"
@@ -279,13 +277,13 @@ const Login = () => {
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <div
                         onClick={() => setRemember(!remember)}
-                        className={`w-4 h-4 rounded flex items-center justify-center border transition-all duration-150 cursor-pointer ${remember ? 'bg-neru-purple border-neru-purple' : 'border-gray-300 bg-white group-hover:border-neru-purple/50'}`}
+                        className={`w-4 h-4 rounded flex items-center justify-center border transition-all duration-150 cursor-pointer ${remember ? 'bg-neru-rose border-neru-rose' : 'border-gray-300 bg-white group-hover:border-neru-rose/50'}`}
                       >
                         {remember && <Check size={10} className="text-white" />}
                       </div>
                       <span className="text-sm text-gray-600">Remember me</span>
                     </label>
-                    <Link to="/forgot-password" className="text-sm font-medium text-neru-purple hover:text-purple-700 transition-colors hover:underline">
+                    <Link to="/forgot-password" className="text-sm font-medium text-neru-rose hover:text-pink-700 transition-colors hover:underline">
                       Forgot password?
                     </Link>
                   </div>
@@ -294,8 +292,8 @@ const Login = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:shadow-neru-purple/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    style={{ background: loading ? '#7C3AED' : 'linear-gradient(135deg,#7C3AED 0%,#8B5CF6 60%,#B45309 100%)' }}
+                    className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:shadow-neru-rose/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    style={{ background: loading ? '#E91E63' : 'linear-gradient(135deg,#E91E63 0%,#F43F5E 50%,#F97316 100%)' }}
                   >
                     {loading ? (
                       <>
@@ -322,7 +320,7 @@ const Login = () => {
               {/* register CTA */}
               <Link
                 to="/register"
-                className="block w-full h-12 rounded-xl border-2 border-neru-purple/25 text-neru-purple text-sm font-semibold text-center leading-[46px] hover:bg-neru-purple hover:text-white hover:border-neru-purple transition-all duration-200"
+                className="block w-full h-12 rounded-xl border-2 border-neru-rose/25 text-neru-rose text-sm font-semibold text-center leading-[46px] hover:bg-neru-rose hover:text-white hover:border-neru-rose transition-all duration-200"
               >
                 Create a Free Account
               </Link>
@@ -330,8 +328,8 @@ const Login = () => {
               {/* privacy note */}
               <p className="text-center text-xs text-gray-400 leading-relaxed">
                 By signing in you agree to our{' '}
-                <a href="#" className="text-neru-purple hover:underline">Terms</a> &{' '}
-                <a href="#" className="text-neru-purple hover:underline">Privacy Policy</a>.
+                <a href="#" className="text-neru-rose hover:underline">Terms</a> &{' '}
+                <a href="#" className="text-neru-rose hover:underline">Privacy Policy</a>.
               </p>
             </div>
           </div>

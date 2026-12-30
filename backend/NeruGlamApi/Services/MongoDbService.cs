@@ -46,6 +46,15 @@ public class MongoDbService
     public IMongoCollection<Review> Reviews =>
         _db.GetCollection<Review>("reviews");
 
+    public IMongoCollection<HeroBanner> HeroBanners =>
+        _db.GetCollection<HeroBanner>("heroBanners");
+
+    public IMongoCollection<Service> Services =>
+        _db.GetCollection<Service>("services");
+
+    public IMongoCollection<ServicePackage> ServicePackages =>
+        _db.GetCollection<ServicePackage>("servicePackages");
+
     private void EnsureIndexes()
     {
         Customers.Indexes.CreateOne(
@@ -56,6 +65,27 @@ public class MongoDbService
         Bookings.Indexes.CreateOne(
             new CreateIndexModel<Booking>(
                 Builders<Booking>.IndexKeys.Ascending(b => b.BookingId),
+                new CreateIndexOptions { Unique = true }));
+
+        // Public homepage query: active + published, sorted by display order.
+        HeroBanners.Indexes.CreateOne(
+            new CreateIndexModel<HeroBanner>(
+                Builders<HeroBanner>.IndexKeys
+                    .Ascending(b => b.IsActive)
+                    .Ascending(b => b.PublicationStatus)
+                    .Ascending(b => b.DisplayOrder)));
+
+        Services.Indexes.CreateOne(
+            new CreateIndexModel<Service>(
+                Builders<Service>.IndexKeys.Ascending(x => x.ServiceId),
+                new CreateIndexOptions { Unique = true }));
+        Services.Indexes.CreateOne(
+            new CreateIndexModel<Service>(
+                Builders<Service>.IndexKeys.Ascending(x => x.Active).Ascending(x => x.Category).Ascending(x => x.Order)));
+
+        ServicePackages.Indexes.CreateOne(
+            new CreateIndexModel<ServicePackage>(
+                Builders<ServicePackage>.IndexKeys.Ascending(x => x.PackageId),
                 new CreateIndexOptions { Unique = true }));
     }
 }

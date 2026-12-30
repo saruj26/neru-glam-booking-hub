@@ -1,193 +1,460 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  Plus, Search, Pencil, Trash2, Loader2, Upload, X, Star, ArrowUp, ArrowDown, ExternalLink,
+} from 'lucide-react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Search, Edit, Trash2, Images } from 'lucide-react';
-import { ServiceForm, type ServiceData } from '@/components/admin/ServiceForm';
 import { toast } from '@/components/ui/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
+import { Progress } from '@/components/ui/progress';
+import SafeImage from '@/components/services/SafeImage';
+import { serviceCategoriesApi } from '@/lib/apiService';
+import type { ServiceCategory } from '@/lib/galleryUtils';
+import {
+  servicesApi, packagesApi, newService, newPackage, formatPrice, formatDuration, checkImage,
+  type SalonService, type ServicePackage, type PackageIcon,
+} from '@/lib/services';
 
-/* ── Seed data (used on first load when localStorage is empty) ─── */
-const SEED_SERVICES: ServiceData[] = [
-  { id: 'birthday-basic',      title: 'Basic Birthday Glam',        description: 'A fresh, youthful look perfect for daytime birthday celebrations.',              category: 'birthday',  price: '₹2,500', image: 'https://images.unsplash.com/photo-1596704017254-9b80443994d7?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1596704017254-9b80443994d7?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'birthday-premium',    title: 'Premium Birthday Glam',      description: 'Elevated makeup with shimmer and glow, perfect for evening parties.',            category: 'birthday',  price: '₹3,500', image: 'https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1616683693504-3ea7e9ad6fec?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'birthday-themed',     title: 'Themed Birthday Makeup',     description: 'Customized makeup to match your birthday theme or costume.',                      category: 'birthday',  price: '₹4,500', image: 'https://images.unsplash.com/photo-1617220275046-90170ad2815f?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1617220275046-90170ad2815f?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'puberty-traditional', title: 'Traditional Ceremony Look',  description: 'Classic makeup style perfect for traditional puberty ceremonies.',              category: 'puberty',   price: '₹4,000', image: 'https://images.unsplash.com/photo-1487412947147-5cdc1cdc5564?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1487412947147-5cdc1cdc5564?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'puberty-modern',      title: 'Modern Ceremony Look',       description: 'Contemporary makeup with traditional elements for a fresh take.',                 category: 'puberty',   price: '₹5,000', image: 'https://images.unsplash.com/photo-1613324446652-383d8b677c7c?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1613324446652-383d8b677c7c?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'reception-minimal',   title: 'Minimal Reception Glam',     description: 'Subtle, elegant makeup perfect for daytime receptions.',                         category: 'reception', price: '₹5,500', image: 'https://images.unsplash.com/photo-1578632292335-df3abbb0d586?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1578632292335-df3abbb0d586?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'reception-glamour',   title: 'Full Glamour Reception',     description: 'Show-stopping makeup with dramatic eyes and perfect contouring.',                category: 'reception', price: '₹9,000', image: 'https://images.unsplash.com/photo-1602910344008-22f323cc1817?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1602910344008-22f323cc1817?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'wedding-traditional', title: 'Traditional Bridal Makeup',  description: 'Classic bridal look with traditional elements and rich colors.',                category: 'wedding',   price: '₹12,000', image: 'https://images.unsplash.com/photo-1595159901089-7d0b3608515e?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1595159901089-7d0b3608515e?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'wedding-luxury',      title: 'Luxury Bridal Package',      description: 'Premium bridal makeup with hair styling, draping assistance, and touch-ups.',   category: 'wedding',   price: '₹18,000', image: 'https://images.unsplash.com/photo-1607779097040-17baf87ddab0?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1607779097040-17baf87ddab0?auto=format&fit=crop&w=800&q=80'], active: true },
-  { id: 'festive-makeup',      title: 'Festive Makeup',             description: 'Special makeup for celebrations like Diwali, Eid, Christmas, etc.',              category: 'other',     price: '₹2,000', image: 'https://images.unsplash.com/photo-1576426863848-c21f53c60b19?auto=format&fit=crop&w=800&q=80', images: ['https://images.unsplash.com/photo-1576426863848-c21f53c60b19?auto=format&fit=crop&w=800&q=80'], active: true },
-];
+const inputCls =
+  'w-full h-10 px-3 rounded-lg border border-[#F3DCE5] bg-white text-sm text-[#29212A] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E91E63]/30 focus:border-[#E91E63]';
+const iconBtn = 'w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-[#E91E63] hover:bg-[#FFF0F5] transition disabled:opacity-40';
 
-const STORAGE_KEY = 'neru-services';
-
-function loadServices(): ServiceData[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) { localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_SERVICES)); return SEED_SERVICES; }
-    return JSON.parse(raw) as ServiceData[];
-  } catch { return SEED_SERVICES; }
-}
-
-function persistServices(list: ServiceData[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-}
-
-/* ═══ Page ══════════════════════════════════════════════════════════ */
-const AdminServices = () => {
-  const navigate = useNavigate();
-  const [searchQuery, setSearchQuery]     = useState('');
-  const [services, setServices]           = useState<ServiceData[]>([]);
-  const [editingService, setEditingService] = useState<ServiceData | null>(null);
-  const [isDialogOpen, setIsDialogOpen]   = useState(false);
-
-  useEffect(() => {
-    if (!localStorage.getItem('neru-admin-auth')) { navigate('/admin'); return; }
-    setServices(loadServices());
-  }, [navigate]);
-
-  /* helpers */
-  const save = (list: ServiceData[]) => { setServices(list); persistServices(list); };
-
-  const filteredServices = services.filter(s =>
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.category.toLowerCase().includes(searchQuery.toLowerCase())
+function Field({ label, hint, error, children, required }: { label: string; hint?: string; error?: string; children: ReactNode; required?: boolean }) {
+  return (
+    <label className="block">
+      <span className="block text-[12px] font-semibold text-[#29212A] mb-1">{label} {required && <span className="text-[#E91E63]">*</span>}</span>
+      {children}
+      {error ? <span className="block text-[11px] text-red-600 mt-1">{error}</span> : hint ? <span className="block text-[11px] text-gray-500 mt-1">{hint}</span> : null}
+    </label>
   );
+}
 
-  const handleAddService = (s: ServiceData) => {
-    const next = [...services, { ...s, id: `service-${Date.now()}` }];
-    save(next);
-    setIsDialogOpen(false);
-    toast({ title: 'Service added', description: 'The service has been successfully added.' });
+const errMsg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+const numOrNull = (v: string) => (v.trim() === '' ? null : Number(v));
+
+/* ─── Images: upload, reorder, remove (first image = cover) ─────────── */
+function ImagesField({ images, onChange, error }: { images: string[]; onChange: (v: string[]) => void; error?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [pct, setPct] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const pick = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setErr(null);
+    const added: string[] = [];
+    for (const file of Array.from(files)) {
+      const problem = checkImage(file);
+      if (problem) { setErr(`${file.name}: ${problem}`); continue; }
+      setPct(0);
+      try { added.push(await servicesApi.upload(file, setPct)); }
+      catch (e) { setErr(errMsg(e, 'Upload failed.')); }
+    }
+    setPct(null);
+    if (ref.current) ref.current.value = '';
+    if (added.length) onChange([...images, ...added]);
+  };
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= images.length) return;
+    const next = [...images];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
   };
 
-  const handleUpdateService = (s: ServiceData) => {
-    save(services.map(existing => existing.id === s.id ? s : existing));
-    setEditingService(null);
-    setIsDialogOpen(false);
-    toast({ title: 'Service updated', description: 'The service has been successfully updated.' });
+  return (
+    <div>
+      <span className="block text-[12px] font-semibold text-[#29212A] mb-1">Images <span className="text-[#E91E63]">*</span></span>
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+        {images.map((src, i) => (
+          <div key={src} className="relative group rounded-lg overflow-hidden border border-[#F3DCE5] aspect-[4/3]">
+            <SafeImage src={src} alt="" className="w-full h-full object-cover" />
+            {i === 0 && <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#E91E63] text-white text-[9px] font-bold">COVER</span>}
+            <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/45 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+              <button type="button" className="p-1 text-white disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move left"><ArrowUp size={13} className="-rotate-90" /></button>
+              <button type="button" className="p-1 text-white" onClick={() => onChange(images.filter((_, k) => k !== i))} aria-label="Remove image"><X size={13} /></button>
+              <button type="button" className="p-1 text-white disabled:opacity-30" disabled={i === images.length - 1} onClick={() => move(i, 1)} aria-label="Move right"><ArrowDown size={13} className="-rotate-90" /></button>
+            </div>
+          </div>
+        ))}
+        <button type="button" onClick={() => ref.current?.click()} disabled={pct !== null}
+          className="aspect-[4/3] rounded-lg border border-dashed border-[#F3DCE5] bg-[#FFF7F8] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-[#E91E63] hover:bg-[#FFF0F5] disabled:opacity-60">
+          {pct !== null ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+          {pct !== null ? `${pct}%` : 'Upload'}
+        </button>
+      </div>
+      {pct !== null && <Progress value={pct} className="h-1.5 mt-2" />}
+      <p className={`text-[11px] mt-1 ${err || error ? 'text-red-600' : 'text-gray-500'}`}>{err || error || 'JPG, PNG or WebP · max 5 MB · the first image is the cover.'}</p>
+      <input ref={ref} type="file" hidden multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(e.target.files)} />
+    </div>
+  );
+}
+
+/* ─── Service dialog ────────────────────────────────────────────────── */
+function ServiceDialog({ initial, categories, onClose, onSaved }: { initial: SalonService; categories: ServiceCategory[]; onClose: () => void; onSaved: () => void }) {
+  const [s, setS] = useState<SalonService>({ ...initial, images: initial.images?.length ? initial.images : initial.image ? [initial.image] : [] });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const set = <K extends keyof SalonService>(k: K, v: SalonService[K]) => setS((p) => ({ ...p, [k]: v }));
+  const editing = !!initial.serviceId;
+
+  const save = async () => {
+    const e: Record<string, string> = {};
+    if (s.title.trim().length < 2) e.title = 'Title must be at least 2 characters.';
+    if (s.description.trim().length < 10) e.description = 'Description must be at least 10 characters.';
+    if (!s.category) e.category = 'Choose a category.';
+    if (s.price != null && (Number.isNaN(s.price) || s.price < 0)) e.price = 'Enter a valid amount.';
+    if (s.durationMinutes != null && (Number.isNaN(s.durationMinutes) || s.durationMinutes < 5)) e.durationMinutes = 'Minimum 5 minutes.';
+    if (!s.images.length) e.images = 'Upload at least one image.';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setSaving(true);
+    try {
+      const body = { ...s, image: s.images[0] };
+      if (editing) await servicesApi.update(initial.serviceId, body); else await servicesApi.create(body);
+      toast({ title: editing ? 'Service updated' : 'Service added', description: s.active ? 'Changes are live on the Services page.' : 'Saved as inactive (hidden from the public).' });
+      onSaved();
+    } catch (err) {
+      setErrors({ form: errMsg(err, 'Could not save the service.') });
+    } finally { setSaving(false); }
   };
 
-  const handleDeleteService = (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this service?')) return;
-    save(services.filter(s => s.id !== id));
-    toast({ title: 'Service deleted', description: 'The service has been removed.' });
+  return (
+    <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle style={{ fontFamily: "'Playfair Display', serif" }}>{editing ? 'Edit service' : 'Add service'}</DialogTitle>
+          <DialogDescription className="text-xs">Prices are in Sri Lankan Rupees (LKR). Leave price empty to show “Price on request”.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3.5">
+          <Field label="Service title" error={errors.title} required>
+            <input className={inputCls} value={s.title} onChange={(e) => set('title', e.target.value)} />
+          </Field>
+          <Field label="Description" hint={`${s.description.length}/600 — the Services page shows the first two lines.`} error={errors.description} required>
+            <textarea className={`${inputCls} h-24 py-2 resize-none`} maxLength={600} value={s.description} onChange={(e) => set('description', e.target.value)} />
+          </Field>
+          <div className="grid sm:grid-cols-3 gap-3.5">
+            <Field label="Category" error={errors.category} required>
+              <select className={inputCls} value={s.category} onChange={(e) => set('category', e.target.value)}>
+                <option value="">Select…</option>
+                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}{c.active ? '' : ' (inactive)'}</option>)}
+              </select>
+            </Field>
+            <Field label="Starting price (Rs.)" error={errors.price}>
+              <input type="number" min={0} step={100} className={inputCls} value={s.price ?? ''} onChange={(e) => set('price', numOrNull(e.target.value))} placeholder="e.g. 5000" />
+            </Field>
+            <Field label="Duration (minutes)" error={errors.durationMinutes} hint="Optional">
+              <input type="number" min={5} step={5} className={inputCls} value={s.durationMinutes ?? ''} onChange={(e) => set('durationMinutes', numOrNull(e.target.value))} />
+            </Field>
+          </div>
+          <ImagesField images={s.images} onChange={(v) => set('images', v)} error={errors.images} />
+          <label className="flex items-center justify-between rounded-xl border border-[#F3DCE5] px-4 h-11 text-sm">
+            Visible on the website <Switch checked={s.active} onCheckedChange={(v) => set('active', v)} />
+          </label>
+          {errors.form && <p className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{errors.form}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <button type="button" onClick={onClose} disabled={saving} className="h-10 px-4 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+          <button type="button" onClick={save} disabled={saving} className="np-btn-primary inline-flex items-center justify-center gap-2 h-10 px-5 disabled:opacity-70">
+            {saving && <Loader2 size={15} className="animate-spin" />} {editing ? 'Save changes' : 'Add service'}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ─── Package dialog ────────────────────────────────────────────────── */
+function PackageDialog({ initial, categories, onClose, onSaved }: { initial: ServicePackage; categories: ServiceCategory[]; onClose: () => void; onSaved: () => void }) {
+  const [p, setP] = useState<ServicePackage>(initial);
+  const [featuresText, setFeaturesText] = useState(initial.features.join('\n'));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const set = <K extends keyof ServicePackage>(k: K, v: ServicePackage[K]) => setP((x) => ({ ...x, [k]: v }));
+  const editing = !!initial.packageId;
+
+  const save = async () => {
+    const e: Record<string, string> = {};
+    if (p.name.trim().length < 2) e.name = 'Name must be at least 2 characters.';
+    if (p.price != null && (Number.isNaN(p.price) || p.price < 0)) e.price = 'Enter a valid amount.';
+    if (p.durationMinutes != null && (Number.isNaN(p.durationMinutes) || p.durationMinutes < 5)) e.durationMinutes = 'Minimum 5 minutes.';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setSaving(true);
+    try {
+      const body = { ...p, features: featuresText.split('\n').map((f) => f.trim()).filter(Boolean) };
+      if (editing) await packagesApi.update(initial.packageId!, body); else await packagesApi.create(body);
+      toast({ title: editing ? 'Package updated' : 'Package added' });
+      onSaved();
+    } catch (err) {
+      setErrors({ form: errMsg(err, 'Could not save the package.') });
+    } finally { setSaving(false); }
   };
 
-  const openEdit = (s: ServiceData) => { setEditingService(s); setIsDialogOpen(true); };
-  const openAdd  = () => { setEditingService(null); setIsDialogOpen(true); };
-  const closeDialog = () => { setEditingService(null); setIsDialogOpen(false); };
+  return (
+    <Dialog open onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle style={{ fontFamily: "'Playfair Display', serif" }}>{editing ? 'Edit package' : 'Add package'}</DialogTitle>
+          <DialogDescription className="text-xs">Shown in “Packages & Pricing” on the Services page. Prices in LKR.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3.5">
+          <div className="grid sm:grid-cols-2 gap-3.5">
+            <Field label="Package name" error={errors.name} required><input className={inputCls} value={p.name} onChange={(e) => set('name', e.target.value)} /></Field>
+            <Field label="Subtitle"><input className={inputCls} value={p.subtitle} onChange={(e) => set('subtitle', e.target.value)} placeholder="e.g. Occasion Ready" /></Field>
+          </div>
+          <Field label="Short description" hint={`${p.description.length}/300`}>
+            <textarea className={`${inputCls} h-20 py-2 resize-none`} maxLength={300} value={p.description} onChange={(e) => set('description', e.target.value)} />
+          </Field>
+          <div className="grid sm:grid-cols-3 gap-3.5">
+            <Field label="Starting price (Rs.)" error={errors.price} hint="Empty = “Price on request”">
+              <input type="number" min={0} step={100} className={inputCls} value={p.price ?? ''} onChange={(e) => set('price', numOrNull(e.target.value))} />
+            </Field>
+            <Field label="Session (minutes)" error={errors.durationMinutes} hint="Optional">
+              <input type="number" min={5} step={5} className={inputCls} value={p.durationMinutes ?? ''} onChange={(e) => set('durationMinutes', numOrNull(e.target.value))} />
+            </Field>
+            <Field label="Icon">
+              <select className={inputCls} value={p.icon} onChange={(e) => set('icon', e.target.value as PackageIcon)}>
+                {(['layers', 'star', 'crown', 'sparkles', 'heart'] as const).map((i) => <option key={i} value={i}>{i[0].toUpperCase() + i.slice(1)}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Field label="Included treatments" hint="One per line (up to 15).">
+            <textarea className={`${inputCls} h-32 py-2`} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} />
+          </Field>
+          <div className="grid sm:grid-cols-2 gap-3.5">
+            <Field label="Booking category" hint="Pre-selected when a customer books this package.">
+              <select className={inputCls} value={p.bookingCategory} onChange={(e) => set('bookingCategory', e.target.value)}>
+                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Highlight label" hint="Shown only when Featured is on, e.g. Recommended.">
+              <input className={inputCls} maxLength={24} value={p.badge} onChange={(e) => set('badge', e.target.value)} />
+            </Field>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="flex items-center justify-between rounded-xl border border-[#F3DCE5] px-4 h-11 text-sm">Featured (highlighted) <Switch checked={p.featured} onCheckedChange={(v) => set('featured', v)} /></label>
+            <label className="flex items-center justify-between rounded-xl border border-[#F3DCE5] px-4 h-11 text-sm">Visible on the website <Switch checked={p.active} onCheckedChange={(v) => set('active', v)} /></label>
+          </div>
+          {errors.form && <p className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{errors.form}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <button type="button" onClick={onClose} disabled={saving} className="h-10 px-4 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100">Cancel</button>
+          <button type="button" onClick={save} disabled={saving} className="np-btn-primary inline-flex items-center justify-center gap-2 h-10 px-5 disabled:opacity-70">
+            {saving && <Loader2 size={15} className="animate-spin" />} {editing ? 'Save changes' : 'Add package'}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ═══ Page ═════════════════════════════════════════════════════════════ */
+export default function AdminServices() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [tab, setTab] = useState('services');
+  const [services, setServices] = useState<SalonService[]>([]);
+  const [packages, setPackages] = useState<ServicePackage[]>([]);
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState('all');
+  const [editService, setEditService] = useState<SalonService | null>(null);
+  const [editPackage, setEditPackage] = useState<ServicePackage | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: 'service' | 'package'; id: string; name: string } | null>(null);
+
+  useEffect(() => { if (!localStorage.getItem('neru-admin-auth')) navigate('/admin'); }, [navigate]);
+
+  const load = async () => {
+    try {
+      setLoadError(null);
+      const [s, p, c] = await Promise.all([servicesApi.list(true), packagesApi.list(true), serviceCategoriesApi.getAll()]);
+      setServices(s); setPackages(p); setCategories(c);
+    } catch (e) {
+      const m = errMsg(e, 'Could not load services.');
+      setLoadError(/401|403|unauthor/i.test(m) ? 'Your admin session has expired. Please sign in again.' : m);
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const refresh = async () => {
+    await load();
+    qc.invalidateQueries({ queryKey: ['services'] });
+    qc.invalidateQueries({ queryKey: ['service-packages'] });
+  };
+
+  const catName = useMemo(() => Object.fromEntries(categories.map((c) => [c.slug, c.name])), [categories]);
+  const filtered = services.filter((s) => {
+    const q = search.trim().toLowerCase();
+    return (catFilter === 'all' || s.category === catFilter) && (!q || s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
+  });
+
+  const toggleService = async (s: SalonService) => {
+    try { await servicesApi.update(s.serviceId, { ...s, active: !s.active }); toast({ title: s.active ? 'Service hidden' : 'Service visible' }); await refresh(); }
+    catch (e) { toast({ title: 'Update failed', description: errMsg(e, ''), variant: 'destructive' }); }
+  };
+
+  const movePackage = async (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= packages.length) return;
+    const a = packages[i], b = packages[j];
+    try {
+      await Promise.all([packagesApi.update(a.packageId!, { ...a, order: b.order }), packagesApi.update(b.packageId!, { ...b, order: a.order })]);
+      await refresh();
+    } catch (e) { toast({ title: 'Could not reorder', description: errMsg(e, ''), variant: 'destructive' }); }
+  };
+
+  const doDelete = async () => {
+    if (!confirm) return;
+    const c = confirm; setConfirm(null);
+    try {
+      if (c.kind === 'service') await servicesApi.remove(c.id); else await packagesApi.remove(c.id);
+      toast({ title: `${c.kind === 'service' ? 'Service' : 'Package'} deleted` });
+      await refresh();
+    } catch (e) { toast({ title: 'Delete failed', description: errMsg(e, ''), variant: 'destructive' }); }
+  };
+
+  const activeCats = categories.filter((c) => c.active);
 
   return (
     <AdminLayout>
-      <div className="p-5 lg:p-6">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-neru-purple">Services Management</h1>
-          <Dialog open={isDialogOpen} onOpenChange={open => { if (!open) closeDialog(); }}>
-            <DialogTrigger asChild>
-              <Button onClick={openAdd} className="bg-neru-gold hover:bg-amber-500 text-white">
-                <Plus className="mr-2 h-4 w-4" /> Add Service
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>{editingService ? 'Edit Service' : 'Add New Service'}</DialogTitle>
-              </DialogHeader>
-              <ServiceForm
-                initialData={editingService}
-                onSubmit={editingService ? handleUpdateService : handleAddService}
-                onCancel={closeDialog}
-              />
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Search */}
-        <div className="mb-5 flex items-center gap-4">
-          <div className="relative flex-grow max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input placeholder="Search services…" value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)} className="pl-10" />
+      <div className="p-4 sm:p-6 lg:p-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[#29212A]" style={{ fontFamily: "'Playfair Display', serif" }}>Services & Packages</h1>
+            <p className="text-sm text-gray-500 mt-0.5">Everything here appears on the public <a href="/services" target="_blank" rel="noreferrer" className="text-[#E91E63] hover:underline inline-flex items-center gap-0.5">Services page <ExternalLink size={12} /></a> as soon as you save.</p>
           </div>
-          <p className="text-sm text-gray-400">{filteredServices.length} service{filteredServices.length !== 1 ? 's' : ''}</p>
+          <button
+            onClick={() => (tab === 'services' ? setEditService(newService(activeCats[0]?.slug ?? '')) : setEditPackage(newPackage()))}
+            className="np-btn-primary inline-flex items-center justify-center gap-2 h-10 px-4"
+          >
+            <Plus size={16} /> {tab === 'services' ? 'Add service' : 'Add package'}
+          </button>
         </div>
 
-        {/* Table */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[280px]">Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Images</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredServices.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10 text-gray-400">No services found</TableCell>
-                </TableRow>
-              ) : filteredServices.map(service => (
-                <TableRow key={service.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-3">
-                      {/* thumbnail strip */}
-                      <div className="relative flex-shrink-0">
-                        <img src={service.image} alt={service.title}
-                          className="h-10 w-10 rounded-lg object-cover" />
-                        {(service.images?.length ?? 0) > 1 && (
-                          <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-purple-600 text-white text-[9px] font-extrabold flex items-center justify-center">
-                            {service.images.length}
-                          </span>
-                        )}
-                      </div>
+        {loadError ? (
+          <div className="bg-white rounded-2xl border border-red-100 p-8 text-center text-sm text-red-700">
+            {loadError}<div className="mt-3"><button onClick={() => navigate('/admin')} className="underline">Go to admin login</button></div>
+          </div>
+        ) : (
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="bg-[#FFF0F5]">
+              <TabsTrigger value="services" className="data-[state=active]:text-[#E91E63]">Services ({services.length})</TabsTrigger>
+              <TabsTrigger value="packages" className="data-[state=active]:text-[#E91E63]">Packages ({packages.length})</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="services" className="space-y-3 mt-4">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <input className={`${inputCls} pl-9`} placeholder="Search services…" value={search} onChange={(e) => setSearch(e.target.value)} />
+                </div>
+                <select className={`${inputCls} sm:w-56`} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+                  <option value="all">All categories</option>
+                  {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                </select>
+              </div>
+              <div className="bg-white rounded-2xl border border-[#F3DCE5] overflow-hidden">
+                {loading ? <div className="p-10 flex justify-center"><Loader2 className="animate-spin text-[#E91E63]" /></div> : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-[#FDEEF3] text-[11px] uppercase tracking-wider">
+                        <tr>
+                          <th className="text-left px-4 py-2.5 font-semibold">Service</th>
+                          <th className="text-left px-3 py-2.5 font-semibold hidden md:table-cell">Category</th>
+                          <th className="text-left px-3 py-2.5 font-semibold">Price</th>
+                          <th className="text-left px-3 py-2.5 font-semibold hidden lg:table-cell">Duration</th>
+                          <th className="text-left px-3 py-2.5 font-semibold">Visible</th>
+                          <th className="text-right px-4 py-2.5 font-semibold">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filtered.length === 0 && <tr><td colSpan={6} className="text-center py-10 text-gray-400">No services found</td></tr>}
+                        {filtered.map((s) => (
+                          <tr key={s.serviceId} className="border-t border-[#F3DCE5] hover:bg-[#FFF7F8]">
+                            <td className="px-4 py-2.5">
+                              <div className="flex items-center gap-3 min-w-[220px]">
+                                <SafeImage src={s.image} alt="" className="w-14 h-10 rounded-lg object-cover flex-shrink-0" />
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-[#29212A] truncate">{s.title}</p>
+                                  <p className="text-xs text-gray-500 truncate max-w-[260px]">{s.description}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 hidden md:table-cell text-gray-600">{catName[s.category] ?? <span className="text-red-600">{s.category} (missing)</span>}</td>
+                            <td className="px-3 py-2.5 font-semibold whitespace-nowrap">{formatPrice(s.price)}</td>
+                            <td className="px-3 py-2.5 hidden lg:table-cell text-gray-500">{formatDuration(s.durationMinutes) ?? '—'}</td>
+                            <td className="px-3 py-2.5"><Switch checked={s.active} onCheckedChange={() => toggleService(s)} aria-label={`Visible: ${s.title}`} /></td>
+                            <td className="px-4 py-2.5">
+                              <div className="flex justify-end gap-0.5">
+                                <button className={iconBtn} title="Edit" aria-label={`Edit ${s.title}`} onClick={() => setEditService(s)}><Pencil size={15} /></button>
+                                <button className={`${iconBtn} hover:!text-red-600 hover:!bg-red-50`} title="Delete" aria-label={`Delete ${s.title}`} onClick={() => setConfirm({ kind: 'service', id: s.serviceId, name: s.title })}><Trash2 size={15} /></button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="packages" className="mt-4">
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {packages.map((p, i) => (
+                  <div key={p.packageId} className={`bg-white rounded-2xl border p-4 flex flex-col ${p.featured ? 'border-[#E91E63]/50' : 'border-[#F3DCE5]'} ${p.active ? '' : 'opacity-60'}`}>
+                    <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-gray-800">{service.title}</p>
-                        <p className="text-xs text-gray-400 truncate max-w-[200px]">{service.description}</p>
+                        <p className="font-semibold text-[#29212A] flex items-center gap-1.5">{p.name} {p.featured && <Star size={13} className="text-[#E91E63] fill-[#E91E63]" />}</p>
+                        <p className="text-xs text-gray-500">{p.subtitle}</p>
+                      </div>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>{p.active ? 'Visible' : 'Hidden'}</span>
+                    </div>
+                    <p className={`mt-2 font-bold ${p.price == null ? 'text-amber-600 text-sm' : 'text-lg'}`}>{formatPrice(p.price)}</p>
+                    <p className="text-xs text-gray-500 mt-1">{p.features.length} inclusions{formatDuration(p.durationMinutes) ? ` · ${formatDuration(p.durationMinutes)}` : ''}</p>
+                    <div className="mt-auto pt-3 flex items-center justify-between">
+                      <div className="flex gap-0.5">
+                        <button className={iconBtn} disabled={i === 0} onClick={() => movePackage(i, -1)} aria-label="Move up"><ArrowUp size={14} /></button>
+                        <button className={iconBtn} disabled={i === packages.length - 1} onClick={() => movePackage(i, 1)} aria-label="Move down"><ArrowDown size={14} /></button>
+                      </div>
+                      <div className="flex gap-0.5">
+                        <button className={iconBtn} aria-label={`Edit ${p.name}`} onClick={() => setEditPackage(p)}><Pencil size={15} /></button>
+                        <button className={`${iconBtn} hover:!text-red-600 hover:!bg-red-50`} aria-label={`Delete ${p.name}`} onClick={() => setConfirm({ kind: 'package', id: p.packageId!, name: p.name })}><Trash2 size={15} /></button>
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell><span className="capitalize">{service.category}</span></TableCell>
-                  <TableCell className="font-semibold">{service.price}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <Images size={13} className="text-gray-400" />
-                      <span className="text-sm text-gray-600">{service.images?.length ?? 1}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span className={`py-1 px-2.5 rounded-full text-xs font-semibold ${service.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                      {service.active ? 'Active' : 'Inactive'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end space-x-2">
-                      <Button variant="outline" size="icon" onClick={() => openEdit(service)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="icon" className="text-red-500 border-red-200 hover:bg-red-50"
-                        onClick={() => handleDeleteService(service.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  </div>
+                ))}
+                {!loading && packages.length === 0 && <p className="text-sm text-gray-500">No packages yet — the pricing section is hidden on the website until you add one.</p>}
+              </div>
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
+
+      {editService && <ServiceDialog key={editService.serviceId || 'new'} initial={editService} categories={categories} onClose={() => setEditService(null)} onSaved={async () => { setEditService(null); await refresh(); }} />}
+      {editPackage && <PackageDialog key={editPackage.packageId || 'new'} initial={editPackage} categories={categories} onClose={() => setEditPackage(null)} onSaved={async () => { setEditPackage(null); await refresh(); }} />}
+
+      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{confirm?.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>It is removed from the website immediately. To hide it temporarily, turn off “Visible” instead. This cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={doDelete}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AdminLayout>
   );
-};
-
-export default AdminServices;
+}

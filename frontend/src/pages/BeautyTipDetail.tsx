@@ -10,14 +10,14 @@ import { getTipByIdAsync, getActiveTipsAsync, formatDate, type BeautyTip } from 
 
 /* ── Category colours ───────────────────────────────────────── */
 const CAT_COLORS: Record<string, { bg: string; text: string }> = {
-  'Skincare':        { bg: '#EDE9FE', text: '#7C3AED' },
+  'Skincare':        { bg: '#FFE4EC', text: '#E91E63' },
   'Bridal Makeup':   { bg: '#FDF2F8', text: '#BE185D' },
   'Eye Makeup':      { bg: '#EFF6FF', text: '#1D4ED8' },
   'Lip Care':        { bg: '#FFF1F2', text: '#E11D48' },
   'Hair Care':       { bg: '#F0FDF4', text: '#15803D' },
   'Nail Art':        { bg: '#FFF7ED', text: '#C2410C' },
-  'Festive Looks':   { bg: '#FFFBEB', text: '#B45309' },
-  'General Beauty':  { bg: '#F9F5FF', text: '#9333EA' },
+  'Festive Looks':   { bg: '#FFF7ED', text: '#C2410C' },
+  'General Beauty':  { bg: '#FFF7F8', text: '#DB2777' },
 };
 function catStyle(cat: string) { return CAT_COLORS[cat] ?? { bg: '#F3F4F6', text: '#374151' }; }
 
@@ -43,7 +43,7 @@ function renderContent(raw: string) {
       const heading = line.replace(/^\*\*|\*\*$/g, '').trim();
       return (
         <h3 key={i} className="text-lg font-extrabold text-gray-900 mt-6 mb-2 leading-snug
-          border-l-4 border-neru-purple pl-3">
+          border-l-4 border-neru-rose pl-3">
           {heading}
         </h3>
       );
@@ -60,16 +60,16 @@ function RelatedCard({ tip }: { tip: BeautyTip }) {
   const cs = catStyle(tip.category);
   return (
     <Link to={`/beauty-tips/${tip.tipId || tip.id}`}
-      className="group flex gap-3 p-3 rounded-xl hover:bg-purple-50 transition-colors">
-      <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-purple-100">
+      className="group flex gap-3 p-3 rounded-xl hover:bg-pink-50 transition-colors">
+      <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-pink-100">
         {tip.coverImage
           ? <img src={tip.coverImage} alt={tip.title} className="w-full h-full object-cover" />
-          : <div className="w-full h-full flex items-center justify-center"><Lightbulb size={18} className="text-purple-300" /></div>
+          : <div className="w-full h-full flex items-center justify-center"><Lightbulb size={18} className="text-pink-300" /></div>
         }
       </div>
       <div className="flex flex-col justify-center min-w-0">
         <span className="text-[10px] font-bold mb-1" style={{ color: cs.text }}>{tip.category}</span>
-        <p className="text-sm font-semibold text-gray-800 group-hover:text-neru-purple transition-colors leading-snug line-clamp-2">
+        <p className="text-sm font-semibold text-gray-800 group-hover:text-neru-rose transition-colors leading-snug line-clamp-2">
           {tip.title}
         </p>
         <span className="text-[11px] text-gray-400 mt-1 flex items-center gap-1">
@@ -122,7 +122,7 @@ export default function BeautyTipDetail() {
       <div className="flex flex-col min-h-screen">
         <Header />
         <div className="flex-grow flex items-center justify-center">
-          <div className="w-10 h-10 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin" />
+          <div className="w-10 h-10 rounded-full border-4 border-pink-200 border-t-pink-600 animate-spin" />
         </div>
         <Footer />
       </div>
@@ -134,7 +134,7 @@ export default function BeautyTipDetail() {
   const cs = catStyle(tip.category);
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAFBFF]">
+    <div className="flex flex-col min-h-screen bg-[#FFF7F8]">
       <Header />
       <main className="flex-grow">
 
@@ -144,7 +144,7 @@ export default function BeautyTipDetail() {
             ? <img src={tip.coverImage} alt={tip.title}
                 className="w-full object-cover" style={{ maxHeight: 500, minHeight: 320, objectPosition: 'center 30%' }} />
             : <div className="w-full flex items-center justify-center"
-                style={{ minHeight: 320, background: 'linear-gradient(135deg,#6D28D9,#8B5CF6,#A855F7)' }}>
+                style={{ minHeight: 320, background: 'linear-gradient(135deg,#C2185B,#F43F5E,#F97316)' }}>
                 <Lightbulb size={72} className="text-white/40" />
               </div>
           }
@@ -175,7 +175,7 @@ export default function BeautyTipDetail() {
                 </span>
                 {tip.featured && (
                   <span className="flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold text-white"
-                    style={{ background: 'linear-gradient(135deg,#D4A53F,#F59E0B)' }}>
+                    style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)' }}>
                     <Sparkles size={10} /> Featured
                   </span>
                 )}
@@ -193,12 +193,12 @@ export default function BeautyTipDetail() {
         <div className="bg-white border-b border-gray-100 shadow-sm">
           <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-5 text-sm text-gray-500 flex-wrap">
-              <span className="flex items-center gap-1.5"><User size={14} className="text-purple-400" /> {tip.author}</span>
-              <span className="flex items-center gap-1.5"><Calendar size={14} className="text-purple-400" /> {formatDate(tip.createdAt)}</span>
-              <span className="flex items-center gap-1.5"><Clock size={14} className="text-purple-400" /> {tip.readTime} min read</span>
+              <span className="flex items-center gap-1.5"><User size={14} className="text-pink-400" /> {tip.author}</span>
+              <span className="flex items-center gap-1.5"><Calendar size={14} className="text-pink-400" /> {formatDate(tip.createdAt)}</span>
+              <span className="flex items-center gap-1.5"><Clock size={14} className="text-pink-400" /> {tip.readTime} min read</span>
             </div>
             <button onClick={handleShare}
-              className="flex items-center gap-1.5 text-sm text-purple-600 font-semibold hover:text-purple-800 transition-colors">
+              className="flex items-center gap-1.5 text-sm text-pink-600 font-semibold hover:text-pink-800 transition-colors">
               <Share2 size={14} />
               {copied ? 'Copied!' : 'Share'}
             </button>
@@ -222,7 +222,7 @@ export default function BeautyTipDetail() {
                     <Tag size={13} className="text-gray-400" />
                     {tip.tags.map(tag => (
                       <Link key={tag} to={`/beauty-tips?q=${encodeURIComponent(tag)}`}
-                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors">
+                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-pink-50 text-pink-700 hover:bg-pink-100 transition-colors">
                         {tag}
                       </Link>
                     ))}
@@ -231,9 +231,9 @@ export default function BeautyTipDetail() {
               )}
 
               {/* Author card */}
-              <div className="mt-8 p-5 rounded-2xl bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100 flex items-start gap-4">
+              <div className="mt-8 p-5 rounded-2xl bg-gradient-to-r from-pink-50 to-pink-50 border border-pink-100 flex items-start gap-4">
                 <div className="w-12 h-12 rounded-full flex-shrink-0 flex items-center justify-center text-white text-lg font-extrabold"
-                  style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+                  style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
                   {tip.author.charAt(0)}
                 </div>
                 <div>
@@ -247,10 +247,10 @@ export default function BeautyTipDetail() {
             </div>
 
             {/* ── Booking CTA ─────────────────────────────────── */}
-            <div className="mt-6 rounded-2xl overflow-hidden shadow-sm border border-purple-100"
-              style={{ background: 'linear-gradient(135deg,#3B0764,#6D28D9,#8B5CF6)' }}>
+            <div className="mt-6 rounded-2xl overflow-hidden shadow-sm border border-pink-100"
+              style={{ background: 'linear-gradient(135deg,#831843,#C2185B,#F43F5E)' }}>
               <div className="p-7 md:p-10 text-center">
-                <Sparkles size={28} className="text-amber-300 mx-auto mb-3" />
+                <Sparkles size={28} className="text-orange-300 mx-auto mb-3" />
                 <h3 className="text-2xl font-extrabold text-white mb-2"
                   style={{ fontFamily: "'Playfair Display',serif" }}>
                   Ready to Experience This?
@@ -260,7 +260,7 @@ export default function BeautyTipDetail() {
                 </p>
                 <Link to="/booking"
                   className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-sm font-bold hover:-translate-y-0.5 hover:shadow-lg transition-all"
-                  style={{ background: 'linear-gradient(135deg,#D4A53F,#F59E0B)', color: '#3B0764' }}>
+                  style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#831843' }}>
                   Book an Appointment <ArrowRight size={14} />
                 </Link>
               </div>
@@ -274,13 +274,13 @@ export default function BeautyTipDetail() {
             {related.length > 0 && (
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
                 <h3 className="font-extrabold text-gray-900 mb-4 text-sm uppercase tracking-wide flex items-center gap-2">
-                  <Lightbulb size={14} className="text-neru-purple" /> Related Tips
+                  <Lightbulb size={14} className="text-neru-rose" /> Related Tips
                 </h3>
                 <div className="space-y-1">
                   {related.map(r => <RelatedCard key={r.id} tip={r} />)}
                 </div>
                 <Link to="/beauty-tips"
-                  className="mt-4 flex items-center gap-1.5 text-xs font-bold text-purple-600 hover:text-purple-800 transition-colors">
+                  className="mt-4 flex items-center gap-1.5 text-xs font-bold text-pink-600 hover:text-pink-800 transition-colors">
                   View all tips <ArrowRight size={12} />
                 </Link>
               </div>
@@ -313,13 +313,13 @@ export default function BeautyTipDetail() {
 
             {/* Browse more */}
             <div className="rounded-2xl p-5 text-center"
-              style={{ background: 'linear-gradient(135deg,#EDE9FE,#FCE7F3)' }}>
-              <Lightbulb size={22} className="text-purple-500 mx-auto mb-2" />
+              style={{ background: 'linear-gradient(135deg,#FFE4EC,#FCE7F3)' }}>
+              <Lightbulb size={22} className="text-pink-500 mx-auto mb-2" />
               <p className="text-sm font-bold text-gray-800 mb-1">More Expert Tips</p>
               <p className="text-xs text-gray-500 mb-4">Explore our full library of beauty guides</p>
               <Link to="/beauty-tips"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-white text-xs font-bold transition-all hover:shadow-md"
-                style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+                style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
                 Browse All Tips <ArrowRight size={12} />
               </Link>
             </div>

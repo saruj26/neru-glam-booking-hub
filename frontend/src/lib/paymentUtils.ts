@@ -299,5 +299,5 @@ export function calculatePricing(
 }
 
 export function fmt(n: number): string {
-  return `₹${n.toLocaleString('en-IN')}`;
+  return `Rs. ${Math.round(n).toLocaleString('en-LK')}`;   // Sri Lankan Rupees (see lib/services.ts CURRENCY)
 }

@@ -12,6 +12,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddSingleton<MongoDbService>();
 builder.Services.AddSingleton<JwtService>();
+builder.Services.AddSingleton<MediaStorageService>();
 
 // ── CORS (allow React frontend on port 8080 and 5173) ────────────────────
 builder.Services.AddCors(opts =>
@@ -38,6 +39,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidAudience = builder.Configuration["Jwt:Audience"],
             ValidateLifetime = true,
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role,
         };
     });
 
@@ -55,6 +57,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("NeruFrontend");
+
+// Serves uploaded banner media from wwwroot/uploads (created by MediaStorageService).
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+        ctx.Context.Response.Headers.CacheControl = "public, max-age=604800, immutable",
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

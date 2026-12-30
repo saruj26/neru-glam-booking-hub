@@ -26,7 +26,8 @@ import {
   getServicePrice, calculatePricing, fmt,
   type PricingBreakdown, type Offer,
 } from '@/lib/paymentUtils';
-import { paymentApi, offersApi, bookingsApi } from '@/lib/apiService';
+import { paymentApi, offersApi, bookingsApi, serviceCategoriesApi } from '@/lib/apiService';
+import { servicesApi, type SalonService } from '@/lib/services';
 
 /* ─── Schema ────────────────────────────────────────────────────────────── */
 const formSchema = z.object({
@@ -81,21 +82,21 @@ function PricingSummary({
       {/* Offer banner */}
       {offer && (
         <div className="relative rounded-2xl overflow-hidden">
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg,#3B0764,#7C3AED,#D4A53F)' }} />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg,#831843,#E91E63,#F97316)' }} />
           <div className="relative p-4 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
-              <Zap size={18} className="text-amber-300" />
+              <Zap size={18} className="text-orange-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-white font-extrabold text-sm">{offer.name}</span>
-                <span className="bg-amber-400 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                <span className="bg-orange-400 text-orange-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                   {pricing.discountLabel}
                 </span>
               </div>
-              <p className="text-purple-200 text-xs mt-0.5">{offer.description}</p>
+              <p className="text-pink-200 text-xs mt-0.5">{offer.description}</p>
               {offer.code && (
-                <p className="text-amber-300 text-[10px] font-mono font-bold mt-1">Code: {offer.code}</p>
+                <p className="text-orange-300 text-[10px] font-mono font-bold mt-1">Code: {offer.code}</p>
               )}
             </div>
           </div>
@@ -129,17 +130,17 @@ function PricingSummary({
         <div className="p-4 space-y-2">
           <div className="flex justify-between items-center">
             <span className="font-bold text-gray-800">Total Payable</span>
-            <span className="text-xl font-extrabold text-neru-purple">{fmt(pricing.finalPrice)}</span>
+            <span className="text-xl font-extrabold text-neru-rose">{fmt(pricing.finalPrice)}</span>
           </div>
 
           {pricing.advancePercent > 0 && paymentMethod === 'online' && (
             <>
               <div className="h-px bg-gray-100" />
               <div className="flex justify-between text-sm">
-                <span className="text-purple-700 font-medium flex items-center gap-1">
+                <span className="text-pink-700 font-medium flex items-center gap-1">
                   <CreditCard size={11} /> Pay Now ({pricing.advancePercent}% advance)
                 </span>
-                <span className="font-bold text-purple-700">{fmt(pricing.advanceAmount)}</span>
+                <span className="font-bold text-pink-700">{fmt(pricing.advanceAmount)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-emerald-700 font-medium flex items-center gap-1">
@@ -186,14 +187,14 @@ function PricingSummary({
               onClick={() => onMethodChange('online')}
               className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all text-left"
               style={paymentMethod === 'online'
-                ? { borderColor: '#7C3AED', background: '#F5F3FF' }
+                ? { borderColor: '#E91E63', background: '#FFF7F8' }
                 : { borderColor: '#E5E7EB', background: 'white' }}
             >
-              <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: paymentMethod === 'online' ? '#EDE9FE' : '#F9F9F9' }}>
-                <CreditCard size={16} style={{ color: paymentMethod === 'online' ? '#7C3AED' : '#9CA3AF' }} />
+              <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: paymentMethod === 'online' ? '#FFE4EC' : '#F9F9F9' }}>
+                <CreditCard size={16} style={{ color: paymentMethod === 'online' ? '#E91E63' : '#9CA3AF' }} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm" style={{ color: paymentMethod === 'online' ? '#7C3AED' : '#374151' }}>
+                <p className="font-semibold text-sm" style={{ color: paymentMethod === 'online' ? '#E91E63' : '#374151' }}>
                   Online Payment
                 </p>
                 <p className="text-xs text-gray-400 mt-0.5">
@@ -203,8 +204,8 @@ function PricingSummary({
                 </p>
               </div>
               <div className="w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                style={{ borderColor: paymentMethod === 'online' ? '#7C3AED' : '#D1D5DB' }}>
-                {paymentMethod === 'online' && <div className="w-2 h-2 rounded-full bg-neru-purple" />}
+                style={{ borderColor: paymentMethod === 'online' ? '#E91E63' : '#D1D5DB' }}>
+                {paymentMethod === 'online' && <div className="w-2 h-2 rounded-full bg-neru-rose" />}
               </div>
             </button>
           )}
@@ -258,7 +259,7 @@ function ConfirmationModal({ bookingId, paymentMethod, pricing, onClose }:
         <div className="bg-gray-50 rounded-2xl p-4 mb-5 text-left space-y-2">
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Booking ID</span>
-            <span className="font-bold text-neru-purple font-mono">{bookingId}</span>
+            <span className="font-bold text-neru-rose font-mono">{bookingId}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Total Amount</span>
@@ -268,7 +269,7 @@ function ConfirmationModal({ bookingId, paymentMethod, pricing, onClose }:
             <>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Paid Now</span>
-                <span className="font-bold text-purple-600">{fmt(pricing.advanceAmount)}</span>
+                <span className="font-bold text-pink-600">{fmt(pricing.advanceAmount)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Pay After Service</span>
@@ -290,7 +291,7 @@ function ConfirmationModal({ bookingId, paymentMethod, pricing, onClose }:
 
         <button onClick={onClose}
           className="w-full h-11 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2"
-          style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+          style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
           Done <ArrowRight size={14} />
         </button>
       </div>
@@ -303,19 +304,19 @@ function SelectedServiceBanner({
   serviceName, categoryLabel, onClear,
 }: { serviceName: string; categoryLabel: string; onClear: () => void }) {
   return (
-    <div className="flex items-center gap-3 p-4 rounded-2xl border border-purple-200 mb-6"
-      style={{ background: 'linear-gradient(135deg,#F5F3FF,#EDE9FE)' }}>
+    <div className="flex items-center gap-3 p-4 rounded-2xl border border-pink-200 mb-6"
+      style={{ background: 'linear-gradient(135deg,#FFF7F8,#FFE4EC)' }}>
       <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-        style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+        style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
         <Package size={18} className="text-white" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold text-purple-500 uppercase tracking-wider mb-0.5">Selected Service</p>
-        <p className="font-bold text-purple-900 text-sm truncate">{serviceName}</p>
-        <p className="text-xs text-purple-500">{categoryLabel}</p>
+        <p className="text-xs font-bold text-pink-500 uppercase tracking-wider mb-0.5">Selected Service</p>
+        <p className="font-bold text-pink-900 text-sm truncate">{serviceName}</p>
+        <p className="text-xs text-pink-500">{categoryLabel}</p>
       </div>
       <button onClick={onClear}
-        className="w-7 h-7 rounded-full bg-purple-100 hover:bg-purple-200 flex items-center justify-center text-purple-500 flex-shrink-0 transition-colors"
+        className="w-7 h-7 rounded-full bg-pink-100 hover:bg-pink-200 flex items-center justify-center text-pink-500 flex-shrink-0 transition-colors"
         title="Clear selection">
         <X size={13} />
       </button>
@@ -338,10 +339,25 @@ const Booking = () => {
   const [preSelectedName,  setPreSelectedName]  = useState<string | null>(null);
   const [preSelectedPrice, setPreSelectedPrice] = useState<number | null>(null);
 
+  /* Service catalogue (same data as the Services page). Falls back to the
+     built-in lists if the API is unavailable. */
+  const [catalog, setCatalog] = useState<SalonService[]>([]);
+  const [labels, setLabels]   = useState<Record<string, string>>(categoryLabels);
+
   /* Load payment config from backend */
   useEffect(() => {
     paymentApi.getConfig().then(setPayConfig).catch(() => {});
+    servicesApi.list().then(setCatalog).catch(() => {});
+    serviceCategoriesApi.getActive()
+      .then(cats => setLabels(prev => ({ ...prev, ...Object.fromEntries(cats.map(c => [c.slug, c.name])) })))
+      .catch(() => {});
   }, []);
+
+  const optionsFor = (cat: string): string[] => {
+    const fromApi = catalog.filter(s => s.category === cat).map(s => s.title);
+    return fromApi.length ? fromApi : (serviceOptions[cat] ?? []);
+  };
+
 
   /* Pre-fill from URL params (?category=wedding&serviceType=...&price=12000) */
   useEffect(() => {
@@ -365,7 +381,8 @@ const Booking = () => {
   /* Recalculate pricing when category or type changes */
   useEffect(() => {
     if (!serviceCategory || !serviceType) { setPricing(null); return; }
-    const price = preSelectedPrice ?? getServicePrice(serviceCategory, serviceType);
+    const fromCatalog = catalog.find(s => s.category === serviceCategory && s.title === serviceType)?.price ?? null;
+    const price = preSelectedPrice ?? fromCatalog ?? getServicePrice(serviceCategory, serviceType);
     offersApi.getForCategory(serviceCategory)
       .then(offers => {
         const today = new Date().toISOString().split('T')[0];
@@ -382,7 +399,7 @@ const Booking = () => {
       .catch(() => {
         setPricing(calculatePricing(price, null, payConfig.advancePercent));
       });
-  }, [serviceCategory, serviceType, payConfig.advancePercent, preSelectedPrice]);
+  }, [serviceCategory, serviceType, payConfig.advancePercent, preSelectedPrice, catalog]);
 
   /* Default payment method to first available */
   useEffect(() => {
@@ -436,30 +453,30 @@ const Booking = () => {
 
       <main className="flex-grow">
         {/* Hero */}
-        <section className="relative py-12 md:py-20" style={{ background: 'linear-gradient(135deg,#3B0764 0%,#6D28D9 50%,#7C3AED 80%,#B45309 100%)' }}>
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1525095182007-3364fc39a332?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-15" />
+        <section className="relative py-12 md:py-20" style={{ background: 'linear-gradient(135deg,#831843 0%,#C2185B 50%,#E91E63 80%,#C2410C 100%)' }}>
+          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1525095182007-3364fc39a332?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-[0.15]" />
           <div className="container mx-auto px-4 relative text-center">
             <div className="inline-flex items-center gap-2 bg-white/15 border border-white/25 px-4 py-1.5 rounded-full text-white text-xs font-semibold mb-4">
-              <Sparkles size={12} className="text-amber-300" /> Premium Beauty Services
+              <Sparkles size={12} className="text-orange-300" /> Premium Beauty Services
             </div>
             <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4" style={{ fontFamily: "'Playfair Display',serif" }}>
               Book Your Appointment
             </h1>
-            <p className="text-purple-200 text-lg max-w-xl mx-auto">
+            <p className="text-pink-200 text-lg max-w-xl mx-auto">
               Reserve your spot for a personalised beauty experience crafted just for you.
             </p>
           </div>
         </section>
 
         {/* Form + Pricing */}
-        <section className="py-12 bg-neru-lightGray">
+        <section className="py-12 bg-neru-blush">
           <div className="container mx-auto px-4">
             <div className={cn('gap-8', pricing ? 'grid lg:grid-cols-[1fr_360px]' : 'max-w-2xl mx-auto')}>
 
               {/* ── Form ── */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
                 <div className="flex items-center gap-2 mb-6">
-                  <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
                     <CalendarIcon size={15} className="text-white" />
                   </div>
                   <h2 className="text-xl font-extrabold text-neru-darkGray" style={{ fontFamily: "'Playfair Display',serif" }}>
@@ -471,7 +488,7 @@ const Booking = () => {
                 {preSelectedName && serviceCategory && (
                   <SelectedServiceBanner
                     serviceName={preSelectedName}
-                    categoryLabel={categoryLabels[serviceCategory] ?? serviceCategory}
+                    categoryLabel={labels[serviceCategory] ?? serviceCategory}
                     onClear={() => {
                       setPreSelectedName(null);
                       setPreSelectedPrice(null);
@@ -493,7 +510,7 @@ const Booking = () => {
                           <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Full Name</FormLabel>
                           <FormControl>
                             <Input placeholder="Your full name" {...field}
-                              className="h-11 rounded-xl border-gray-200 focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50" />
+                              className="h-11 rounded-xl border-gray-200 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50" />
                           </FormControl>
                           <FormMessage className="text-xs" />
                         </FormItem>
@@ -503,7 +520,7 @@ const Booking = () => {
                           <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Email Address</FormLabel>
                           <FormControl>
                             <Input placeholder="your@email.com" {...field}
-                              className="h-11 rounded-xl border-gray-200 focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50" />
+                              className="h-11 rounded-xl border-gray-200 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50" />
                           </FormControl>
                           <FormMessage className="text-xs" />
                         </FormItem>
@@ -516,7 +533,7 @@ const Booking = () => {
                         <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Phone Number</FormLabel>
                         <FormControl>
                           <Input placeholder="+91 98765 43210" {...field}
-                            className="h-11 rounded-xl border-gray-200 focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50" />
+                            className="h-11 rounded-xl border-gray-200 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50" />
                         </FormControl>
                         <FormMessage className="text-xs" />
                       </FormItem>
@@ -530,12 +547,12 @@ const Booking = () => {
                           <Select onValueChange={v => { field.onChange(v); setServiceCategory(v); setServiceType(null); setPreSelectedPrice(null); form.setValue('serviceType', ''); }}
                             defaultValue={field.value}>
                             <FormControl>
-                              <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-purple/30">
+                              <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-rose/30">
                                 <SelectValue placeholder="Select category" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {Object.entries(categoryLabels).map(([val, lbl]) => (
+                              {Object.entries(labels).map(([val, lbl]) => (
                                 <SelectItem key={val} value={val}>{lbl}</SelectItem>
                               ))}
                             </SelectContent>
@@ -546,7 +563,7 @@ const Booking = () => {
 
                       <FormField control={form.control} name="serviceType" render={({ field }) => {
                         // Merge pre-selected name into options if not already present
-                        const baseOpts = serviceCategory ? (serviceOptions[serviceCategory] ?? []) : [];
+                        const baseOpts = serviceCategory ? optionsFor(serviceCategory) : [];
                         const opts = preSelectedName && !baseOpts.includes(preSelectedName)
                           ? [preSelectedName, ...baseOpts]
                           : baseOpts;
@@ -556,7 +573,7 @@ const Booking = () => {
                             <Select onValueChange={v => { field.onChange(v); setServiceType(v); if (v !== preSelectedName) setPreSelectedPrice(null); }}
                               defaultValue={field.value} disabled={!serviceCategory}>
                               <FormControl>
-                                <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-purple/30">
+                                <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-rose/30">
                                   <SelectValue placeholder={serviceCategory ? 'Select type' : 'First select a category'} />
                                 </SelectTrigger>
                               </FormControl>
@@ -601,7 +618,7 @@ const Booking = () => {
                           <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Preferred Time</FormLabel>
                           <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
-                              <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-purple/30">
+                              <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-rose/30">
                                 <SelectValue placeholder="Select time slot" />
                               </SelectTrigger>
                             </FormControl>
@@ -624,7 +641,7 @@ const Booking = () => {
                         <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Special Requests (Optional)</FormLabel>
                         <FormControl>
                           <Textarea placeholder="Any special requirements, skin sensitivities, or notes for our artists…"
-                            {...field} className="rounded-xl border-gray-200 min-h-[90px] focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50 resize-none" />
+                            {...field} className="rounded-xl border-gray-200 min-h-[90px] focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 resize-none" />
                         </FormControl>
                         <FormMessage className="text-xs" />
                       </FormItem>
@@ -644,9 +661,9 @@ const Booking = () => {
 
                     {/* No service selected hint */}
                     {!pricing && (
-                      <div className="flex items-center gap-2 p-3.5 rounded-xl bg-amber-50 border border-amber-100">
-                        <Tag size={14} className="text-amber-600 flex-shrink-0" />
-                        <p className="text-amber-700 text-xs leading-relaxed">
+                      <div className="flex items-center gap-2 p-3.5 rounded-xl bg-orange-50 border border-orange-100">
+                        <Tag size={14} className="text-orange-600 flex-shrink-0" />
+                        <p className="text-orange-700 text-xs leading-relaxed">
                           Select a service category and type to see pricing, available offers, and payment options.
                         </p>
                       </div>
@@ -657,7 +674,7 @@ const Booking = () => {
                       type="submit"
                       disabled={submitting || !pricing}
                       className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                      style={{ background: 'linear-gradient(135deg,#7C3AED 0%,#8B5CF6 60%,#B45309 100%)' }}
+                      style={{ background: 'linear-gradient(135deg,#E91E63 0%,#F43F5E 50%,#F97316 100%)' }}
                     >
                       {submitting ? (
                         <><svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -675,7 +692,7 @@ const Booking = () => {
                     </button>
 
                     <p className="text-center text-xs text-gray-400">
-                      By booking you agree to our <a href="#" className="text-neru-purple hover:underline">cancellation policy</a>
+                      By booking you agree to our <a href="#" className="text-neru-rose hover:underline">cancellation policy</a>
                     </p>
                   </form>
                 </Form>
@@ -720,12 +737,12 @@ const Booking = () => {
                   ],
                 },
               ].map(({ title, items }) => (
-                <div key={title} className="bg-neru-lightGray rounded-2xl p-6">
-                  <h3 className="text-base font-bold text-neru-purple mb-4">{title}</h3>
+                <div key={title} className="bg-neru-blush rounded-2xl p-6">
+                  <h3 className="text-base font-bold text-neru-rose mb-4">{title}</h3>
                   <ul className="space-y-3">
                     {items.map(item => (
                       <li key={item} className="flex items-start gap-2.5 text-sm text-gray-600">
-                        <CheckCircle size={14} className="text-neru-gold mt-0.5 flex-shrink-0" />
+                        <CheckCircle size={14} className="text-neru-coral mt-0.5 flex-shrink-0" />
                         {item}
                       </li>
                     ))}

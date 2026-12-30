@@ -68,6 +68,7 @@ export default {
 					rose: "#E91E63",
 					burgundy: "#831843",
 					coral: "#F97316",
+					blush: "#FFF7F8",
 					pink: "#FFDEE2",
 					gold: "#D4A53F",
 					darkGray: "#403E43",

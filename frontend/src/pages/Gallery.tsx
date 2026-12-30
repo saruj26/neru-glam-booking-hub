@@ -10,7 +10,7 @@ import {
 } from '@/lib/galleryUtils';
 
 const SectionBadge = ({ text }: { text: string }) => (
-  <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-neru-purple bg-neru-purple/10 px-4 py-1.5 rounded-full mb-4">
+  <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-neru-rose bg-neru-rose/10 px-4 py-1.5 rounded-full mb-4">
     {text}
   </span>
 );
@@ -51,10 +51,10 @@ const Gallery = () => {
   const tagBadge = (img: GalleryImage) => {
     if (!img.featured && img.tag === 'none') return null;
     const text = img.tag !== 'none' ? img.tag : 'featured';
-    const colors: Record<string, string> = { featured: '#D4A53F', popular: '#EF4444', trending: '#8B5CF6' };
+    const colors: Record<string, string> = { featured: '#F97316', popular: '#EF4444', trending: '#F43F5E' };
     return (
       <div className="absolute top-3 left-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white"
-        style={{ background: colors[text] ?? '#D4A53F' }}>
+        style={{ background: colors[text] ?? '#F97316' }}>
         <Sparkles size={8} /> {text.charAt(0).toUpperCase() + text.slice(1)}
       </div>
     );
@@ -67,15 +67,15 @@ const Gallery = () => {
 
         {/* ── Hero ─────────────────────────────────────────────── */}
         <section className="relative overflow-hidden py-24 md:py-32"
-          style={{ background: 'linear-gradient(135deg, #4C1D95 0%, #7C3AED 40%, #8B5CF6 70%, #D4A53F 100%)' }}>
+          style={{ background: 'linear-gradient(135deg, #9D174D 0%, #E91E63 40%, #F43F5E 70%, #F97316 100%)' }}>
           <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-10" />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-purple-900/30" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-pink-900/30" />
           <div className="container mx-auto px-4 relative z-10 text-center">
             <SectionBadge text="Our Portfolio" />
             <h1 className="text-4xl md:text-6xl font-bold text-white mb-5 leading-tight">
               Beauty Artistry
               <span className="block text-transparent bg-clip-text"
-                style={{ backgroundImage: 'linear-gradient(to right, #FCD34D, #D4A53F)' }}>
+                style={{ backgroundImage: 'linear-gradient(to right, #FDBA74, #F97316)' }}>
                 Gallery
               </span>
             </h1>
@@ -97,8 +97,8 @@ const Gallery = () => {
                 <button key={id} onClick={() => setActiveCategory(id)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
                     activeCategory === id
-                      ? 'bg-neru-purple text-white shadow-md shadow-neru-purple/25'
-                      : 'bg-gray-100 text-gray-600 hover:bg-neru-purple/10 hover:text-neru-purple'
+                      ? 'bg-neru-rose text-white shadow-md shadow-neru-rose/25'
+                      : 'bg-gray-100 text-gray-600 hover:bg-neru-rose/10 hover:text-neru-rose'
                   }`}>
                   {name}
                 </button>
@@ -108,7 +108,7 @@ const Gallery = () => {
         </section>
 
         {/* ── Gallery Grid ─────────────────────────────────────── */}
-        <section className="py-14 bg-neru-lightGray">
+        <section className="py-14 bg-neru-blush">
           <div className="container mx-auto px-4">
             {filtered.length === 0 ? (
               <div className="text-center py-20 text-gray-400">
@@ -157,7 +157,7 @@ const Gallery = () => {
                     <img src={item.imageUrl} alt={item.title} className="w-full h-72 object-cover transition-transform duration-500 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                     <div className="absolute bottom-0 left-0 right-0 p-5">
-                      <span className="text-xs text-neru-gold font-semibold uppercase tracking-wider">
+                      <span className="text-xs text-neru-coral font-semibold uppercase tracking-wider">
                         {catName(item.galleryCategoryId)}
                       </span>
                       <h3 className="text-white font-bold text-lg mt-1">{item.title}</h3>
@@ -172,7 +172,7 @@ const Gallery = () => {
 
         {/* ── Before & After ────────────────────────────────────── */}
         {beforeAfter.length > 0 && (
-          <section className="py-20 bg-gradient-to-br from-neru-lightGray to-neru-pink/20">
+          <section className="py-20 bg-gradient-to-br from-neru-blush to-neru-pink/20">
             <div className="container mx-auto px-4">
               <div className="text-center mb-12">
                 <SectionBadge text="Transformations" />
@@ -189,12 +189,12 @@ const Gallery = () => {
                       </div>
                       <div className="relative overflow-hidden">
                         <img src={pair.afterImage} alt="After" className="w-full h-full object-cover" />
-                        <span className="absolute top-2 right-2 bg-neru-purple/90 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-sm">AFTER</span>
+                        <span className="absolute top-2 right-2 bg-neru-rose/90 text-white text-[10px] font-bold px-2 py-0.5 rounded backdrop-blur-sm">AFTER</span>
                       </div>
                     </div>
                     <div className="p-4">
                       <h3 className="font-bold text-neru-darkGray">{pair.title}</h3>
-                      {pair.serviceType && <p className="text-xs text-neru-purple mt-0.5 font-medium">{pair.serviceType}</p>}
+                      {pair.serviceType && <p className="text-xs text-neru-rose mt-0.5 font-medium">{pair.serviceType}</p>}
                       {pair.description && <p className="text-gray-500 text-sm mt-1">{pair.description}</p>}
                     </div>
                   </div>
@@ -211,7 +211,7 @@ const Gallery = () => {
               <div className="text-center mb-10">
                 <SectionBadge text="Follow Our Journey" />
                 <h2 className="text-3xl font-bold text-neru-darkGray mb-3 flex items-center justify-center gap-3">
-                  <Instagram size={28} className="text-neru-purple" />
+                  <Instagram size={28} className="text-neru-rose" />
                   @NeruBeauty
                 </h2>
                 <p className="text-gray-500">Follow us for daily beauty inspiration and behind-the-scenes moments.</p>
@@ -226,7 +226,7 @@ const Gallery = () => {
                 ))}
               </div>
               <div className="text-center mt-8">
-                <a href="#" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-neru-purple/30 text-neru-purple text-sm font-semibold hover:bg-neru-purple hover:text-white transition-all duration-200">
+                <a href="#" className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border-2 border-neru-rose/30 text-neru-rose text-sm font-semibold hover:bg-neru-rose hover:text-white transition-all duration-200">
                   <Instagram size={16} /> Follow on Instagram
                 </a>
               </div>
@@ -240,7 +240,7 @@ const Gallery = () => {
             <h2 className="text-3xl font-bold text-white mb-4">Love What You See?</h2>
             <p className="text-gray-300 mb-8 max-w-xl mx-auto">Book your appointment today and let us create your perfect look.</p>
             <Link to="/booking"
-              className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-semibold text-neru-darkGray bg-neru-gold rounded-full hover:bg-amber-400 hover:shadow-lg hover:shadow-neru-gold/30 hover:-translate-y-0.5 transition-all duration-200">
+              className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-semibold text-neru-darkGray bg-neru-coral rounded-full hover:bg-orange-400 hover:shadow-lg hover:shadow-neru-coral/30 hover:-translate-y-0.5 transition-all duration-200">
               Book Your Session
               <ArrowRight size={16} />
             </Link>
@@ -262,14 +262,14 @@ const Gallery = () => {
             onClick={e => e.stopPropagation()}>
             <img src={lightbox.item.imageUrl} alt={lightbox.item.title} className="w-full max-h-[65vh] object-cover" />
             <div className="p-5">
-              <span className="text-xs font-bold tracking-widest text-neru-purple uppercase">
+              <span className="text-xs font-bold tracking-widest text-neru-rose uppercase">
                 {catName(lightbox.item.galleryCategoryId)}
               </span>
               <h3 className="text-xl font-bold text-neru-darkGray mt-1">{lightbox.item.title}</h3>
               <p className="text-gray-500 text-sm mt-1">{lightbox.item.description}</p>
               <div className="mt-4 flex gap-3">
                 <Link to="/booking"
-                  className="flex-1 py-2.5 text-sm font-semibold text-center text-white bg-neru-purple rounded-xl hover:bg-purple-600 transition-colors">
+                  className="flex-1 py-2.5 text-sm font-semibold text-center text-white bg-neru-rose rounded-xl hover:bg-pink-600 transition-colors">
                   Book This Look
                 </Link>
                 <button onClick={() => setLightbox({ open: false, item: null })}

@@ -10,7 +10,7 @@ const TestimonialCard = ({ name, role, quote, image, rating }: TestimonialCardPr
   return (
     <div className="group bg-white rounded-2xl p-7 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border border-gray-100 flex flex-col h-full relative overflow-hidden">
       {/* Decorative quote mark */}
-      <span className="absolute top-4 right-5 text-7xl font-serif text-neru-purple/8 leading-none select-none pointer-events-none">
+      <span className="absolute top-4 right-5 text-7xl font-serif text-neru-rose/8 leading-none select-none pointer-events-none">
         "
       </span>
 
@@ -19,7 +19,7 @@ const TestimonialCard = ({ name, role, quote, image, rating }: TestimonialCardPr
         {Array.from({ length: 5 }).map((_, i) => (
           <svg
             key={i}
-            className={`w-4 h-4 ${i < rating ? 'text-neru-gold' : 'text-gray-200'}`}
+            className={`w-4 h-4 ${i < rating ? 'text-neru-coral' : 'text-gray-200'}`}
             fill="currentColor"
             viewBox="0 0 20 20"
           >
@@ -35,7 +35,7 @@ const TestimonialCard = ({ name, role, quote, image, rating }: TestimonialCardPr
 
       {/* Author */}
       <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-        <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-neru-purple/15 flex-shrink-0">
+        <div className="w-10 h-10 rounded-full overflow-hidden ring-2 ring-neru-rose/15 flex-shrink-0">
           <img src={image} alt={name} className="w-full h-full object-cover" />
         </div>
         <div>
@@ -45,7 +45,7 @@ const TestimonialCard = ({ name, role, quote, image, rating }: TestimonialCardPr
       </div>
 
       {/* Hover left accent */}
-      <div className="absolute left-0 top-0 w-0.5 h-0 bg-gradient-to-b from-neru-purple to-purple-300 group-hover:h-full transition-all duration-400 rounded-l-2xl" />
+      <div className="absolute left-0 top-0 w-0.5 h-0 bg-gradient-to-b from-neru-rose to-pink-300 group-hover:h-full transition-all duration-400 rounded-l-2xl" />
     </div>
   );
 };

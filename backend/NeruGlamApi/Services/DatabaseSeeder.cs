@@ -19,6 +19,14 @@ public static class DatabaseSeeder
         await SeedGalleryImagesAsync(db);
         await SeedBeforeAfterPairsAsync(db);
         await SeedBeautyTipsAsync(db);
+        await SeedHeroBannersAsync(db);
+        await SeedServicesHeroAsync(db);
+        // One-time migration: runs together with the first services seed only,
+        // so an admin who later re-activates a pair is not overridden.
+        var servicesFirstRun = await db.Services.CountDocumentsAsync(_ => true) == 0;
+        await SeedServicesAsync(db);
+        await SeedServicePackagesAsync(db);
+        if (servicesFirstRun) await RetireStockBeforeAfterAsync(db);
 
         Console.WriteLine("[NeruGlam] Database seeding complete → NeruGlamDB is ready.");
     }
@@ -278,5 +286,179 @@ public static class DatabaseSeeder
             },
         });
         Console.WriteLine("[Seed] beautyTips ✓");
+    }
+
+    /// <summary>
+    /// Three starter hero slides using the bundled 3D-style artwork in
+    /// wwwroot/uploads/banners. Admins can edit, reorder or delete them.
+    /// </summary>
+    private static async Task SeedHeroBannersAsync(MongoDbService db)
+    {
+        if (await db.HeroBanners.CountDocumentsAsync(_ => true) > 0) return;
+
+        var banners = new List<HeroBanner>
+        {
+            new()
+            {
+                Name = "Bridal glam – vanity",
+                Subtitle = "Bridal & Occasion Makeup",
+                Heading = "Your Beauty,",
+                HighlightedHeading = "Elevated.",
+                Description = "Premium makeup artistry for weddings, receptions, birthdays and every milestone in between.",
+                ImageAlt = "Bride in gold jewellery seated at a vanity with makeup brushes, perfume and pink lotus flowers",
+                DesktopImage = "/uploads/banners/seed-bridal-vanity.webp",
+                AnimationType = "parallax",
+                DisplayOrder = 1,
+                PublicationStatus = "published",
+            },
+            new()
+            {
+                Name = "Makeup studio",
+                Subtitle = "Personalised Looks",
+                Heading = "Glam Crafted",
+                HighlightedHeading = "Just for You",
+                Description = "Every look is tailored to your skin tone, features and style, using long-wear professional products.",
+                ImageAlt = "Smiling woman in an embroidered saree beside a lit makeup mirror, brushes and an eyeshadow palette",
+                DesktopImage = "/uploads/banners/seed-makeup-studio.webp",
+                AnimationType = "kenburns",
+                SecondaryButtonLabel = "See Our Work",
+                SecondaryButtonUrl = "/gallery",
+                DisplayOrder = 2,
+                PublicationStatus = "published",
+            },
+            new()
+            {
+                Name = "Spa facial",
+                Subtitle = "Skin Prep & Care",
+                Heading = "Glow Starts with",
+                HighlightedHeading = "Healthy Skin",
+                Description = "Relaxing facials and skin preparation so your makeup sits flawlessly and lasts all day.",
+                ImageAlt = "Woman relaxing during a facial treatment with rolled towels, candles and pink frangipani flowers",
+                DesktopImage = "/uploads/banners/seed-spa-facial.webp",
+                AnimationType = "floating",
+                SecondaryButtonLabel = "Beauty Tips",
+                SecondaryButtonUrl = "/beauty-tips",
+                DisplayOrder = 3,
+                PublicationStatus = "published",
+            },
+        };
+
+        await db.HeroBanners.InsertManyAsync(banners);
+        Console.WriteLine($"[NeruGlam] Seeded {banners.Count} hero banners.");
+    }
+
+    /* ── Services page hero (managed in Admin → Hero Banners, placement "services") ── */
+    private static async Task SeedServicesHeroAsync(MongoDbService db)
+    {
+        if (await db.HeroBanners.Find(b => b.Placement == "services").AnyAsync()) return;
+        await db.HeroBanners.InsertOneAsync(new HeroBanner
+        {
+            Name = "Services page hero",
+            Placement = "services",
+            Subtitle = "Our Beauty Services",
+            Heading = "Beauty for",
+            HighlightedHeading = "Every Occasion",
+            Description = "Birthdays, ceremonies, weddings and receptions — professional makeup and hair, styled for you.",
+            ImageAlt = "Smiling woman in an embroidered saree beside a lit makeup mirror with brushes and cosmetics",
+            DesktopImage = "/uploads/banners/seed-makeup-studio.webp",
+            PrimaryButtonLabel = "Explore Services",
+            PrimaryButtonUrl = "/services#services-list",
+            ShowSecondaryButton = false,
+            AnimationType = "parallax",
+            DisplayOrder = 1,
+            PublicationStatus = "published",
+        });
+        Console.WriteLine("[NeruGlam] Seeded the Services page hero banner.");
+    }
+
+    /* ── Services ─────────────────────────────────────────────────────────
+     * Titles, descriptions and LKR prices are the ones the site already used
+     * (Services page + booking price table). Durations are left empty because
+     * the salon has not provided them; admins can add them per service.       */
+    private static async Task SeedServicesAsync(MongoDbService db)
+    {
+        if (await db.Services.CountDocumentsAsync(_ => true) > 0) return;
+
+        // The legacy "other" services need a category to belong to.
+        if (!await db.ServiceCategories.Find(c => c.Slug == "other").AnyAsync())
+        {
+            var max = await db.ServiceCategories.Find(_ => true).SortByDescending(c => c.Order).FirstOrDefaultAsync();
+            await db.ServiceCategories.InsertOneAsync(new ServiceCategory
+            {
+                CategoryId = "cat-other", Name = "Special Occasions", Slug = "other",
+                Description = "Festive, photoshoot and professional looks.",
+                Thumbnail = "/uploads/services/seed-1602910344008-22f323cc1817.jpg",
+                Order = (max?.Order ?? 0) + 1, Active = true,
+            });
+        }
+
+        const string P = "/uploads/services/";
+        var rows = new (string id, string title, string desc, string cat, decimal price, string img)[]
+        {
+            ("birthday-basic",      "Basic Birthday Glam",        "A fresh, youthful look perfect for daytime birthday celebrations.",              "birthday",  2500,  "seed-1494790108377-be9c29b29330.jpg"),
+            ("birthday-premium",    "Premium Birthday Glam",      "Elevated makeup with shimmer and glow, perfect for evening parties.",            "birthday",  3500,  "seed-1616683693504-3ea7e9ad6fec.jpg"),
+            ("birthday-themed",     "Themed Birthday Makeup",     "Customized makeup to match your birthday theme or costume.",                      "birthday",  4500,  "seed-1602910344008-22f323cc1817.jpg"),
+            ("puberty-traditional", "Traditional Ceremony Look",  "Classic makeup style perfect for traditional puberty ceremonies.",               "puberty",   4000,  "seed-bridal.webp"),
+            ("puberty-modern",      "Modern Ceremony Look",       "Contemporary makeup with traditional elements for a fresh take.",                 "puberty",   5000,  "seed-studio.webp"),
+            ("puberty-premium",     "Premium Ceremony Package",   "Complete beauty package including hair styling and draping assistance.",         "puberty",   6500,  "seed-bridal.webp"),
+            ("reception-minimal",   "Minimal Reception Glam",     "Subtle, elegant makeup perfect for daytime receptions.",                          "reception", 5500,  "seed-studio.webp"),
+            ("reception-classic",   "Classic Reception Look",     "Timeless makeup with defined eyes and natural lips.",                             "reception", 7000,  "seed-1602910344008-22f323cc1817.jpg"),
+            ("reception-glamour",   "Full Glamour Reception",     "Show-stopping makeup with dramatic eyes and perfect contouring.",                "reception", 9000,  "seed-1616683693504-3ea7e9ad6fec.jpg"),
+            ("wedding-minimal",     "Minimal Bridal Look",        "Natural, fresh bridal makeup that enhances your features subtly.",               "wedding",   8000,  "seed-studio.webp"),
+            ("wedding-traditional", "Traditional Bridal Makeup",  "Classic bridal look with traditional elements and rich colors.",                 "wedding",   12000, "seed-bridal.webp"),
+            ("wedding-luxury",      "Luxury Bridal Package",      "Premium bridal makeup with hair styling, draping assistance, and touch-ups.",    "wedding",   18000, "seed-bridal.webp"),
+            ("festive-makeup",      "Festive Makeup",             "Special makeup for celebrations like Diwali, Eid, Christmas, etc.",               "other",     2000,  "seed-1494790108377-be9c29b29330.jpg"),
+            ("photoshoot-makeup",   "Modeling/Photoshoot Makeup", "Camera-ready makeup that looks perfect in photographs.",                         "other",     3000,  "seed-1616683693504-3ea7e9ad6fec.jpg"),
+            ("office-makeup",       "Office/Interview Looks",     "Professional makeup for workplace environments and interviews.",                  "other",     1500,  "seed-1573496359142-b8d87734a5a2.jpg"),
+        };
+
+        var services = rows.Select((r, i) => new Service
+        {
+            ServiceId = r.id, Title = r.title, Description = r.desc, Category = r.cat,
+            Price = r.price, Image = P + r.img, Images = new() { P + r.img }, Order = i + 1, Active = true,
+        }).ToList();
+
+        await db.Services.InsertManyAsync(services);
+        Console.WriteLine($"[NeruGlam] Seeded {services.Count} services.");
+    }
+
+    /* ── Pricing packages ─────────────────────────────────────────────────
+     * Names and inclusions come from the existing page. Prices are left empty
+     * ("Price on request") because the old page only had placeholder dollar
+     * amounts; the admin sets the real LKR price in Admin → Services → Packages. */
+    private static async Task SeedServicePackagesAsync(MongoDbService db)
+    {
+        if (await db.ServicePackages.CountDocumentsAsync(_ => true) > 0) return;
+        var packages = new List<ServicePackage>
+        {
+            new() { PackageId = "basic-beauty", Name = "Basic Beauty", Subtitle = "Everyday Glam", Icon = "layers", BookingCategory = "birthday", Order = 1, DurationMinutes = 45,
+                    Description = "Perfect for casual events, birthdays and everyday occasions when you want to look polished without the full works.",
+                    Features = new() { "Foundation & concealer", "Eye shadow & liner", "Lip colour of your choice", "Setting spray finish" } },
+            new() { PackageId = "standard-beauty", Name = "Standard Beauty", Subtitle = "Occasion Ready", Icon = "star", BookingCategory = "reception", Order = 2, DurationMinutes = 75,
+                    Featured = true, Badge = "Recommended",
+                    Description = "Ideal for receptions, puberty ceremonies and any event where you want to truly stand out.",
+                    Features = new() { "Everything in Basic", "Contouring & highlighting", "Lash application", "Long-wear products", "Mini touch-up kit" } },
+            new() { PackageId = "premium-bridal", Name = "Premium Bridal", Subtitle = "Bridal Luxury", Icon = "crown", BookingCategory = "wedding", Order = 3,
+                    Description = "The complete bridal experience with full-glam artistry, an airbrush finish and a pre-event consultation.",
+                    Features = new() { "Everything in Standard", "Airbrush foundation", "Pre-event consultation", "Trial session included", "Full-day touch-up kit", "Priority booking slot" } },
+        };
+        await db.ServicePackages.InsertManyAsync(packages);
+        Console.WriteLine($"[NeruGlam] Seeded {packages.Count} pricing packages.");
+    }
+
+    /* ── Before & After ──────────────────────────────────────────────────
+     * The original seed pairs used two unrelated stock photos (different people),
+     * which must not be presented as a real client transformation. Deactivate
+     * them once; admins can upload genuine pairs in Admin → Gallery.          */
+    private static async Task RetireStockBeforeAfterAsync(MongoDbService db)
+    {
+        var f = Builders<BeforeAfterPair>.Filter;
+        var stock = f.And(
+            f.Eq(p => p.Active, true),
+            f.Regex(p => p.BeforeImage, new MongoDB.Bson.BsonRegularExpression("^https://images\\.unsplash\\.com/")),
+            f.Regex(p => p.AfterImage, new MongoDB.Bson.BsonRegularExpression("^https://images\\.unsplash\\.com/")));
+        var r = await db.BeforeAfterPairs.UpdateManyAsync(stock, Builders<BeforeAfterPair>.Update.Set(p => p.Active, false));
+        if (r.ModifiedCount > 0)
+            Console.WriteLine($"[NeruGlam] Deactivated {r.ModifiedCount} stock-photo before/after pairs (not genuine transformations).");
     }
 }

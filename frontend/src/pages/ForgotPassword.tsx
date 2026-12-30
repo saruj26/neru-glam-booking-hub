@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Mail, Sparkles, ArrowRight, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
+import { Mail, ArrowRight, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
+import neruLogo from '@/assets/neru-logo-rose.png';
 
 const formSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
@@ -36,34 +37,28 @@ const ForgotPassword = () => {
       {/* ── LEFT PANEL ──────────────────────────────────────────── */}
       <div
         className="hidden lg:flex lg:w-[45%] flex-col justify-between p-12 relative overflow-hidden"
-        style={{ background: 'linear-gradient(150deg,#3B0764 0%,#6D28D9 40%,#8B5CF6 75%,#B45309 100%)' }}
+        style={{ background: 'linear-gradient(150deg,#831843 0%,#C2185B 40%,#F43F5E 75%,#C2410C 100%)' }}
       >
-        <div className="absolute -top-28 -left-28 w-96 h-96 rounded-full opacity-15" style={{ background: 'radial-gradient(circle,#FCD34D,transparent)' }} />
+        <div className="absolute -top-28 -left-28 w-96 h-96 rounded-full opacity-[0.15]" style={{ background: 'radial-gradient(circle,#FDBA74,transparent)' }} />
         <div className="absolute -bottom-36 -right-20 w-[30rem] h-[30rem] rounded-full opacity-10" style={{ background: 'radial-gradient(circle,#F9A8D4,transparent)' }} />
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80')] bg-cover bg-center opacity-[0.12]" />
 
         {/* logo */}
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(212,165,63,0.25)', border: '1.5px solid rgba(212,165,63,0.5)' }}>
-            <Sparkles size={18} className="text-amber-300" />
-          </div>
-          <div className="leading-none">
-            <p className="text-white font-bold text-lg" style={{ fontFamily: "'Playfair Display',serif" }}>Neru Beauty</p>
-            <p className="text-white/40 text-[10px] tracking-[0.2em] uppercase mt-0.5">Premium Salon</p>
-          </div>
-        </div>
+        <Link to="/" className="relative z-10 inline-block self-start rounded-2xl px-4 py-2.5 shadow-lg" style={{ background: "#fff" }}>
+          <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
+        </Link>
 
         {/* center */}
         <div className="relative z-10 space-y-8">
           <div>
-            <p className="text-amber-300 text-xs font-bold tracking-[0.2em] uppercase mb-4">Account Recovery</p>
+            <p className="text-orange-300 text-xs font-bold tracking-[0.2em] uppercase mb-4">Account Recovery</p>
             <h2 className="text-4xl font-extrabold text-white leading-tight" style={{ fontFamily: "'Playfair Display',serif" }}>
               Forgot Your<br />
-              <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(to right,#FCD34D,#F59E0B)' }}>
+              <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(to right,#FDBA74,#FB923C)' }}>
                 Password?
               </span>
             </h2>
-            <p className="text-purple-200 mt-4 text-sm leading-relaxed max-w-xs">
+            <p className="text-pink-200 mt-4 text-sm leading-relaxed max-w-xs">
               No worries! Enter your registered email address and we'll send you a secure link to reset your password in minutes.
             </p>
           </div>
@@ -76,21 +71,21 @@ const ForgotPassword = () => {
             ].map(({ num, text }) => (
               <li key={num} className="flex items-center gap-3">
                 <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold text-amber-300"
-                  style={{ background: 'rgba(212,165,63,0.2)', border: '1px solid rgba(212,165,63,0.35)' }}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold text-orange-300"
+                  style={{ background: 'rgba(249,115,22,0.2)', border: '1px solid rgba(249,115,22,0.35)' }}
                 >
                   {num}
                 </div>
-                <span className="text-purple-100 text-sm">{text}</span>
+                <span className="text-pink-100 text-sm">{text}</span>
               </li>
             ))}
           </ul>
 
           <div className="pt-4 border-t border-white/15">
-            <p className="text-purple-200/70 text-xs italic leading-relaxed">
+            <p className="text-pink-200/70 text-xs italic leading-relaxed">
               "Your security is our priority. Your data is always safe with us."
             </p>
-            <p className="text-amber-300/70 text-[10px] mt-2">— Neru Beauty Security Team</p>
+            <p className="text-orange-300/70 text-[10px] mt-2">— Neru Beauty Security Team</p>
           </div>
         </div>
 
@@ -98,24 +93,21 @@ const ForgotPassword = () => {
         <div className="relative z-10 grid grid-cols-3 gap-3">
           {[['256-bit','Encryption'],['100%','Secure'],['24/7','Support']].map(([val, lbl]) => (
             <div key={lbl} className="text-center p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.08)' }}>
-              <p className="text-amber-300 font-bold text-lg leading-none">{val}</p>
-              <p className="text-purple-200/60 text-[10px] mt-1">{lbl}</p>
+              <p className="text-orange-300 font-bold text-lg leading-none">{val}</p>
+              <p className="text-pink-200/60 text-[10px] mt-1">{lbl}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* ── RIGHT PANEL ─────────────────────────────────────────── */}
-      <div className="flex-1 flex items-center justify-center bg-[#FDF8F5] px-6 py-14 lg:px-14">
+      <div className="flex-1 flex items-center justify-center bg-[#FFF7F8] px-6 py-14 lg:px-14">
         <div className="w-full max-w-[420px] space-y-8 animate-fade-in">
 
           {/* mobile logo */}
-          <div className="lg:hidden flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
-              <Sparkles size={14} className="text-white" />
-            </div>
-            <span className="font-bold text-neru-purple" style={{ fontFamily: "'Playfair Display',serif" }}>Neru Beauty</span>
-          </div>
+          <Link to="/" className="lg:hidden inline-block mb-2">
+            <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
+          </Link>
 
           {!sent ? (
             <>
@@ -140,7 +132,7 @@ const ForgotPassword = () => {
                           <Input
                             placeholder="your@email.com"
                             {...field}
-                            className="pl-10 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-purple/30 focus-visible:border-neru-purple/50 transition-all"
+                            className="pl-10 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 transition-all"
                           />
                         </div>
                       </FormControl>
@@ -151,8 +143,8 @@ const ForgotPassword = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:shadow-neru-purple/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    style={{ background: loading ? '#7C3AED' : 'linear-gradient(135deg,#7C3AED 0%,#8B5CF6 60%,#B45309 100%)' }}
+                    className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:shadow-neru-rose/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    style={{ background: loading ? '#E91E63' : 'linear-gradient(135deg,#E91E63 0%,#F43F5E 50%,#F97316 100%)' }}
                   >
                     {loading ? (
                       <>
@@ -177,7 +169,7 @@ const ForgotPassword = () => {
 
               <Link
                 to="/login"
-                className="flex items-center justify-center gap-2 w-full h-12 rounded-xl border-2 border-neru-purple/25 text-neru-purple text-sm font-semibold hover:bg-neru-purple hover:text-white hover:border-neru-purple transition-all duration-200"
+                className="flex items-center justify-center gap-2 w-full h-12 rounded-xl border-2 border-neru-rose/25 text-neru-rose text-sm font-semibold hover:bg-neru-rose hover:text-white hover:border-neru-rose transition-all duration-200"
               >
                 <ArrowLeft size={15} /> Back to Sign In
               </Link>
@@ -220,14 +212,14 @@ const ForgotPassword = () => {
 
               <button
                 onClick={() => { setSent(false); form.reset(); }}
-                className="text-sm text-neru-purple hover:underline font-medium"
+                className="text-sm text-neru-rose hover:underline font-medium"
               >
                 Didn't receive the email? Try again
               </button>
 
               <Link
                 to="/login"
-                className="flex items-center justify-center gap-2 w-full h-12 rounded-xl border-2 border-neru-purple/25 text-neru-purple text-sm font-semibold hover:bg-neru-purple hover:text-white hover:border-neru-purple transition-all duration-200"
+                className="flex items-center justify-center gap-2 w-full h-12 rounded-xl border-2 border-neru-rose/25 text-neru-rose text-sm font-semibold hover:bg-neru-rose hover:text-white hover:border-neru-rose transition-all duration-200"
               >
                 <ArrowLeft size={15} /> Back to Sign In
               </Link>

@@ -370,17 +370,17 @@ function SectionHeader({
   onAction?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 mb-4">
-      <h3 className="np-heading text-xl sm:text-[22px] font-bold flex items-center gap-2.5">
-        <Icon size={22} strokeWidth={1.8} style={{ color: "var(--np-pink)" }} />
+    <div className="flex items-center justify-between gap-3 mb-3">
+      <h3 className="np-heading text-lg font-bold flex items-center gap-2">
+        <Icon size={18} strokeWidth={1.8} style={{ color: "var(--np-pink)" }} />
         {title}
       </h3>
       {action && onAction && (
         <button
           onClick={onAction}
-          className="np-link text-sm inline-flex items-center gap-1 rounded-lg px-1 hover:gap-1.5 transition-all"
+          className="np-link text-[13px] inline-flex items-center gap-1 rounded-lg px-1 hover:gap-1.5 transition-all"
         >
-          {action} <ChevronRight size={16} />
+          {action} <ChevronRight size={14} />
         </button>
       )}
     </div>
@@ -912,7 +912,7 @@ const CustomerDashboard = () => {
   ];
 
   const renderOverview = () => (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* ── Welcome banner ─────────────────────────────────────────── */}
       <section
         aria-label="Welcome"
@@ -923,45 +923,45 @@ const CustomerDashboard = () => {
           className="absolute -top-24 -left-16 w-72 h-72 rounded-full pointer-events-none"
           style={{ background: "radial-gradient(circle,rgba(255,255,255,0.18),transparent 70%)" }}
         />
-        <SpaIllustration className="hidden md:block absolute right-0 bottom-0 h-full w-[62%] max-w-[600px] pointer-events-none" />
+        <SpaIllustration className="hidden md:block absolute right-0 bottom-0 h-full w-[55%] max-w-[480px] pointer-events-none" />
 
-        <div className="relative z-10 p-6 sm:p-8 md:max-w-[58%]">
+        <div className="relative z-10 p-5 sm:p-6 md:max-w-[58%]">
           <div className="flex items-center gap-4">
             <div
-              className="w-14 h-14 rounded-full flex items-center justify-center font-bold text-lg text-white flex-shrink-0 ring-4 ring-white/30 shadow-lg"
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center font-bold text-sm sm:text-base text-white flex-shrink-0 ring-[3px] ring-white/30 shadow-lg"
               style={{ background: "var(--np-avatar)" }}
             >
               {userInitials}
             </div>
             <div className="min-w-0">
-              <p className="np-heading !text-white text-lg sm:text-xl font-semibold leading-tight">
+              <p className="np-heading !text-white text-base font-semibold leading-tight">
                 Welcome Back,
               </p>
-              <h2 className="np-heading !text-white text-2xl sm:text-[30px] font-bold leading-tight break-words">
+              <h2 className="np-heading !text-white text-lg sm:text-2xl font-bold leading-tight break-words">
                 {currentUser.name}
               </h2>
             </div>
           </div>
-          <p className="text-white/95 text-[15px] mt-4">
-            Ready for your next beauty transformation? ✨
+          <p className="text-white/95 text-[13px] sm:text-sm mt-3">
+            Ready for your next beauty <span className="whitespace-nowrap">transformation? ✨</span>
           </p>
-          <div className="flex flex-wrap gap-3 mt-6">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 mt-4">
             <Link
               to="/booking"
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 h-14 sm:h-10 px-2 sm:px-4 rounded-xl text-[11px] sm:text-[13px] font-semibold whitespace-nowrap shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all"
               style={{ background: "#fff", color: "#E91E63" }}
             >
               <Calendar size={16} /> Book Now
             </Link>
             <button
               onClick={() => nav("services")}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold text-white bg-white/20 hover:bg-white/30 ring-1 ring-white/35 transition-all"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 h-14 sm:h-10 px-2 sm:px-4 rounded-xl text-[11px] sm:text-[13px] font-semibold whitespace-nowrap text-white bg-white/20 hover:bg-white/30 ring-1 ring-white/35 transition-all"
             >
               <Flower2 size={16} /> Our Services
             </button>
             <Link
               to="/contact"
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-semibold text-white bg-white/20 hover:bg-white/30 ring-1 ring-white/35 transition-all"
+              className="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 h-14 sm:h-10 px-2 sm:px-4 rounded-xl text-[11px] sm:text-[13px] font-semibold whitespace-nowrap text-white bg-white/20 hover:bg-white/30 ring-1 ring-white/35 transition-all"
             >
               <Phone size={16} /> Contact Us
             </Link>
@@ -970,11 +970,11 @@ const CustomerDashboard = () => {
       </section>
 
       {/* ── Stats ──────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {STAT_CARDS.map(({ label, value, sub, icon: Icon, color, bg, border, darkBg }) => (
           <div
             key={label}
-            className="relative overflow-hidden rounded-[20px] p-5 min-h-[124px] flex items-center gap-4 transition-all duration-200 hover:-translate-y-1"
+            className="relative overflow-hidden rounded-2xl p-3.5 sm:px-4 sm:py-3.5 min-h-[88px] flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3 transition-all duration-200 hover:-translate-y-0.5"
             style={{
               background: isDark ? darkBg : bg,
               border: `1px solid ${isDark ? "var(--np-border)" : border}`,
@@ -982,25 +982,25 @@ const CustomerDashboard = () => {
             }}
           >
             <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center flex-shrink-0"
               style={{ background: isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.75)" }}
             >
-              <Icon size={24} strokeWidth={1.8} style={{ color }} />
+              <Icon size={20} strokeWidth={1.8} style={{ color }} />
             </div>
             <div className="relative z-10 min-w-0">
-              <p className="text-[30px] font-bold leading-none" style={{ color: "var(--np-text)" }}>
+              <p className="text-xl sm:text-[22px] font-bold leading-none" style={{ color: "var(--np-text)" }}>
                 {value}
               </p>
-              <p className="text-[14px] font-semibold mt-1.5 leading-snug" style={{ color: "var(--np-text)" }}>
+              <p className="text-xs sm:text-[13px] font-semibold mt-1 leading-snug" style={{ color: "var(--np-text)" }}>
                 {label}
               </p>
-              <p className="text-xs np-muted mt-0.5">{sub}</p>
+              <p className="text-[10px] sm:text-[11px] np-muted mt-0.5 leading-snug">{sub}</p>
             </div>
             <Icon
               aria-hidden="true"
-              size={58}
+              size={44}
               strokeWidth={1.4}
-              className="absolute -right-1 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="absolute right-1 top-3 sm:top-1/2 sm:-translate-y-1/2 pointer-events-none w-9 h-9 sm:w-11 sm:h-11"
               style={{ color, opacity: 0.16 }}
             />
           </div>
@@ -1016,18 +1016,18 @@ const CustomerDashboard = () => {
           onAction={() => nav("bookings")}
         />
         {activeBookings.length === 0 ? (
-          <div className="np-card relative overflow-hidden px-6 py-8 text-center">
-            <LeafSprig className="hidden sm:block absolute -left-3 -bottom-3 w-28 h-28 text-pink-300/40 pointer-events-none" />
-            <LeafSprig className="hidden sm:block absolute -right-3 -bottom-3 w-28 h-28 text-pink-300/40 -scale-x-100 pointer-events-none" />
-            <CalendarIllustration className="mx-auto w-20 h-20" />
-            <p className="mt-3 text-base font-medium" style={{ color: "var(--np-text)" }}>
+          <div className="np-card relative overflow-hidden px-6 py-6 text-center">
+            <LeafSprig className="hidden sm:block absolute -left-3 -bottom-3 w-20 h-20 text-pink-300/40 pointer-events-none" />
+            <LeafSprig className="hidden sm:block absolute -right-3 -bottom-3 w-20 h-20 text-pink-300/40 -scale-x-100 pointer-events-none" />
+            <CalendarIllustration className="mx-auto w-14 h-14" />
+            <p className="mt-2 text-sm font-medium" style={{ color: "var(--np-text)" }}>
               No upcoming appointments.
             </p>
             <Link
               to="/booking"
-              className="np-btn-primary inline-flex items-center gap-2 h-10 px-5 mt-4"
+              className="np-btn-primary inline-flex items-center gap-2 h-9 px-4 mt-3 !text-[13px]"
             >
-              <Calendar size={16} /> Book one now!
+              <Calendar size={14} /> Book one now!
             </Link>
           </div>
         ) : (
@@ -1044,11 +1044,11 @@ const CustomerDashboard = () => {
                       src={img}
                       alt=""
                       loading="lazy"
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover flex-shrink-0"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover flex-shrink-0"
                     />
                   ) : (
                     <div
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center flex-shrink-0"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl flex items-center justify-center flex-shrink-0"
                       style={{ background: "var(--np-soft)" }}
                     >
                       <Flower2 size={28} strokeWidth={1.6} style={{ color: "var(--np-pink)" }} />
@@ -1056,7 +1056,7 @@ const CustomerDashboard = () => {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-[15px] leading-snug" style={{ color: "var(--np-text)" }}>
+                      <p className="font-semibold text-sm leading-snug" style={{ color: "var(--np-text)" }}>
                         {b.service.name}
                       </p>
                       <StatusBadge status={b.status} />
@@ -1111,7 +1111,7 @@ const CustomerDashboard = () => {
                     <th
                       key={h}
                       scope="col"
-                      className={`${cls} px-5 py-3.5 text-xs font-semibold uppercase tracking-wider`}
+                      className={`${cls} px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider`}
                       style={{ color: "var(--np-text)" }}
                     >
                       {h}
@@ -1122,13 +1122,13 @@ const CustomerDashboard = () => {
               <tbody>
                 {realBookings.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-5 py-8">
+                    <td colSpan={4} className="px-4 py-5">
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">
                         <div
-                          className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                          className="w-11 h-11 rounded-xl flex items-center justify-center"
                           style={{ background: "var(--np-soft)" }}
                         >
-                          <Armchair size={28} strokeWidth={1.6} style={{ color: "var(--np-pink)" }} />
+                          <Armchair size={22} strokeWidth={1.6} style={{ color: "var(--np-pink)" }} />
                         </div>
                         <div>
                           <p style={{ color: "var(--np-text)" }}>No bookings yet.</p>
@@ -1175,11 +1175,11 @@ const CustomerDashboard = () => {
       </section>
 
       {/* ── Loyalty snapshot ───────────────────────────────────────── */}
-      <section className="np-card p-5 sm:p-6">
+      <section className="np-card p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Crown size={20} strokeWidth={1.8} style={{ color: "var(--np-orange)" }} />
-            <span className="np-heading font-bold text-lg">{currentUser.level} Member</span>
+            <span className="np-heading font-bold text-base">{currentUser.level} Member</span>
           </div>
           <button
             onClick={() => nav("loyalty")}
@@ -1191,7 +1191,7 @@ const CustomerDashboard = () => {
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div>
             <p
-              className="text-[28px] font-bold leading-none bg-clip-text text-transparent"
+              className="text-[22px] font-bold leading-none bg-clip-text text-transparent"
               style={{ backgroundImage: "var(--np-gradient)" }}
             >
               {currentUser.points.toLocaleString()}
@@ -2407,7 +2407,7 @@ const CustomerDashboard = () => {
           </div>
 
           {/* Quick action chips */}
-          <div className="px-4 pb-3 flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+          <div className={`px-4 pb-3 gap-2 overflow-x-auto ${section === "overview" ? "hidden" : "flex"}`} style={{ scrollbarWidth: "none" }}>
             {(
               [
                 { icon: Calendar, label: "Book Now", action: () => navigate("/booking"), primary: true },
@@ -2438,7 +2438,7 @@ const CustomerDashboard = () => {
             DESKTOP / TABLET HEADER (≥768px)
         ════════════════════════════════════════════════════════════ */}
         <header
-          className="hidden md:flex flex-shrink-0 items-center gap-4 px-6 lg:px-8 h-[76px] border-b relative z-20"
+          className="hidden md:flex flex-shrink-0 items-center gap-4 px-6 lg:px-8 h-16 border-b relative z-20"
           style={{
             background: isDark ? "rgba(31,18,25,0.96)" : "rgba(255,255,255,0.96)",
             borderColor: "var(--np-border)",
@@ -2447,10 +2447,10 @@ const CustomerDashboard = () => {
           }}
         >
           <div className="flex-1 min-w-0">
-            <h1 className="np-heading text-2xl lg:text-[27px] font-bold leading-tight truncate">
+            <h1 className="np-heading text-xl lg:text-[22px] font-bold leading-tight truncate">
               {NAV.find((n) => n.id === section)?.label ?? "Overview"}
             </h1>
-            <p className="text-[13px] np-muted mt-0.5 truncate">Neru Beauty – Customer Portal</p>
+            <p className="text-xs np-muted truncate">Neru Beauty – Customer Portal</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -2483,8 +2483,8 @@ const CustomerDashboard = () => {
               )}
             </div>
 
-            <Link to="/booking" className="np-btn-primary inline-flex items-center gap-2 h-11 px-4 lg:px-5">
-              <Calendar size={17} />
+            <Link to="/booking" className="np-btn-primary inline-flex items-center gap-2 h-10 px-4 !text-[13px]">
+              <Calendar size={15} />
               <span className="hidden lg:inline">Book Appointment</span>
               <span className="lg:hidden">Book</span>
             </Link>
@@ -2494,7 +2494,7 @@ const CustomerDashboard = () => {
                 onClick={() => setShowProfileMenu((v) => !v)}
                 aria-label="Account menu"
                 aria-expanded={showProfileMenu}
-                className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-md hover:shadow-lg transition-shadow"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md hover:shadow-lg transition-shadow"
                 style={{ background: "var(--np-avatar)" }}
               >
                 {userInitials}
@@ -2510,7 +2510,7 @@ const CustomerDashboard = () => {
 
         {/* ── Scrollable content ──────────────────────────────────── */}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden">
-          <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-7 pb-28 md:pb-8 max-w-[1440px] mx-auto">
+          <div className="px-4 sm:px-6 lg:px-8 py-5 pb-28 md:pb-6 max-w-[1320px] mx-auto">
             <div className="animate-fade-in">{renderSection()}</div>
           </div>
         </main>

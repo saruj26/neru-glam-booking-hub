@@ -1,13 +1,26 @@
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
+export const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
-function getToken(): string | null {
-  try {
-    const auth = localStorage.getItem('neru-customer-auth');
-    if (auth) return JSON.parse(auth).token ?? null;
-    const admin = localStorage.getItem('neru-admin-auth');
-    if (admin) return JSON.parse(admin).token ?? null;
-  } catch { /* */ }
-  return null;
+/** Turns a stored media path ("/uploads/banners/x.webp") into a URL the browser can load. */
+export function mediaUrl(path?: string | null): string {
+  if (!path) return '';
+  return /^https?:\/\//i.test(path) ? path : `${BASE_URL}${path}`;
+}
+
+/** Admin pages send the admin token first, so a customer session in the same
+ *  browser can't shadow it; everywhere else the customer token wins. */
+export function getToken(): string | null {
+  const read = (key: string) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? (JSON.parse(raw).token as string | undefined) ?? null : null;
+    } catch {
+      return null;
+    }
+  };
+  const onAdmin = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+  return onAdmin
+    ? read('neru-admin-auth') ?? read('neru-customer-auth')
+    : read('neru-customer-auth') ?? read('neru-admin-auth');
 }
 
 async function request<T>(

@@ -6,29 +6,18 @@ import {
   ChevronLeft, ChevronRight, X, ZoomIn, Clock, Tag,
   ArrowRight, Check, Sparkles, ArrowLeft,
 } from 'lucide-react';
-import type { ServiceData } from '@/components/admin/ServiceForm';
+import { servicesApi, formatPrice, formatDuration, serviceBookingUrl, mediaUrl, type SalonService } from '@/lib/services';
+import { serviceCategoriesApi } from '@/lib/apiService';
 
-/* ── load service from localStorage ───────────────────────────── */
-function loadService(id: string): ServiceData | null {
-  try {
-    const raw = localStorage.getItem('neru-services');
-    if (!raw) return null;
-    const list: ServiceData[] = JSON.parse(raw);
-    return list.find(s => s.id === id) ?? null;
-  } catch { return null; }
+/* View model: API service with display-ready price and absolute image URLs. */
+type ServiceView = SalonService & { priceLabel: string; durationLabel: string | null };
+
+function toView(s: SalonService): ServiceView {
+  const images = (s.images?.length ? s.images : [s.image]).filter(Boolean).map(mediaUrl);
+  return { ...s, image: mediaUrl(s.image) || images[0] || '', images, priceLabel: formatPrice(s.price), durationLabel: formatDuration(s.durationMinutes) };
 }
 
-/* ── parse "₹2,500" → 2500 ─────────────────────────────────── */
-function parseServicePrice(priceStr: string): number {
-  const n = parseInt(priceStr.replace(/[₹,\s]/g, ''), 10);
-  return isNaN(n) ? 0 : n;
-}
-
-/* ── build booking URL with pre-fill params ─────────────────── */
-function bookingUrl(service: ServiceData): string {
-  const price = parseServicePrice(service.price);
-  return `/booking?category=${service.category}&serviceType=${encodeURIComponent(service.title)}&serviceId=${service.id}&price=${price}`;
-}
+const bookingUrl = (s: ServiceView) => serviceBookingUrl(s);
 
 /* ── Image Carousel ────────────────────────────────────────────── */
 function ImageCarousel({ images, title }: { images: string[]; title: string }) {
@@ -110,7 +99,7 @@ function ImageCarousel({ images, title }: { images: string[]; title: string }) {
               style={{
                 width:  i === active ? '20px' : '8px',
                 height: '8px',
-                background: i === active ? '#8B5CF6' : '#D1D5DB',
+                background: i === active ? '#F43F5E' : '#D1D5DB',
               }} />
           ))}
         </div>
@@ -123,7 +112,7 @@ function ImageCarousel({ images, title }: { images: string[]; title: string }) {
           style={{ scrollbarWidth: 'none' }}>
           {images.map((src, i) => (
             <button key={i} onClick={() => setActive(i)} className="flex-shrink-0">
-              <div className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 ${i === active ? 'border-neru-purple shadow-md shadow-purple-200' : 'border-transparent opacity-60 hover:opacity-90'}`}>
+              <div className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 ${i === active ? 'border-neru-rose shadow-md shadow-pink-200' : 'border-transparent opacity-60 hover:opacity-90'}`}>
                 <img src={src} alt="" className="w-full h-full object-cover" />
               </div>
             </button>
@@ -187,22 +176,29 @@ function ImageCarousel({ images, title }: { images: string[]; title: string }) {
 }
 
 /* ═══ Page ══════════════════════════════════════════════════════════ */
-const CATEGORY_LABELS: Record<string, string> = {
-  birthday: 'Birthday Makeup', puberty: 'Puberty Ceremony',
-  reception: 'Reception Makeup', wedding: 'Wedding / Bridal', other: 'Special Services',
-};
 
 export default function ServiceDetail() {
   const { id }    = useParams<{ id: string }>();
   const navigate  = useNavigate();
-  const [service, setService] = useState<ServiceData | null>(null);
+  const [service, setService] = useState<ServiceView | null>(null);
   const [loading, setLoading] = useState(true);
+  const [categoryName, setCategoryName] = useState<string>('');
 
   useEffect(() => {
     if (!id) { navigate('/services'); return; }
-    const found = loadService(id);
-    setService(found);
-    setLoading(false);
+    let alive = true;
+    setLoading(true);
+    servicesApi.get(id)
+      .then((s) => {
+        if (!alive) return;
+        setService(toView(s));
+        serviceCategoriesApi.getActive()
+          .then((cats) => alive && setCategoryName(cats.find((c) => c.slug === s.category)?.name ?? ''))
+          .catch(() => {});
+      })
+      .catch(() => alive && setService(null))
+      .finally(() => alive && setLoading(false));
+    return () => { alive = false; };
   }, [id, navigate]);
 
   if (loading) {
@@ -210,7 +206,7 @@ export default function ServiceDetail() {
       <div className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-grow flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-neru-purple border-t-transparent animate-spin" />
+          <div className="w-8 h-8 rounded-full border-2 border-neru-rose border-t-transparent animate-spin" />
         </main>
         <Footer />
       </div>
@@ -224,7 +220,7 @@ export default function ServiceDetail() {
         <main className="flex-grow flex items-center justify-center">
           <div className="text-center">
             <p className="text-2xl font-bold text-gray-300 mb-2">Service not found</p>
-            <Link to="/services" className="text-neru-purple text-sm font-semibold hover:underline">← Back to services</Link>
+            <Link to="/services" className="text-neru-rose text-sm font-semibold hover:underline">← Back to services</Link>
           </div>
         </main>
         <Footer />
@@ -241,8 +237,8 @@ export default function ServiceDetail() {
 
         {/* ── Hero ─────────────────────────────────────────────────── */}
         <section className="relative overflow-hidden py-16 md:py-20"
-          style={{ background: 'linear-gradient(135deg,#3B0764 0%,#6D28D9 40%,#8B5CF6 70%,#B45309 100%)' }}>
-          <div className="absolute inset-0 bg-cover bg-center opacity-15"
+          style={{ background: 'linear-gradient(135deg,#831843 0%,#C2185B 40%,#F43F5E 70%,#C2410C 100%)' }}>
+          <div className="absolute inset-0 bg-cover bg-center opacity-[0.15]"
             style={{ backgroundImage: `url(${service.image})` }} />
           <div className="container mx-auto px-4 relative z-10">
             <Link to="/services"
@@ -251,8 +247,8 @@ export default function ServiceDetail() {
             </Link>
             <div className="max-w-3xl">
               <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs font-bold tracking-widest text-amber-300 uppercase">
-                  {CATEGORY_LABELS[service.category] ?? service.category}
+                <span className="text-xs font-bold tracking-widest text-orange-300 uppercase">
+                  {categoryName || service.category}
                 </span>
                 {!service.active && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/80 text-white">Unavailable</span>
@@ -264,10 +260,10 @@ export default function ServiceDetail() {
               </h1>
               <p className="text-lg text-white/85">{service.description}</p>
               <div className="flex items-center gap-4 mt-5">
-                <span className="text-2xl font-extrabold text-amber-300">{service.price}</span>
+                <span className="text-2xl font-extrabold text-orange-300">{service.priceLabel}</span>
                 {images.length > 1 && (
                   <span className="flex items-center gap-1.5 text-white/60 text-sm">
-                    <Sparkles size={13} className="text-amber-300" />
+                    <Sparkles size={13} className="text-orange-300" />
                     {images.length} photos
                   </span>
                 )}
@@ -290,26 +286,26 @@ export default function ServiceDetail() {
                 {/* Right — details */}
                 <div className="space-y-5">
                   {/* Price card */}
-                  <div className="rounded-2xl border border-purple-100 overflow-hidden shadow-sm">
+                  <div className="rounded-2xl border border-pink-100 overflow-hidden shadow-sm">
                     <div className="px-5 py-4 flex items-center justify-between"
-                      style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+                      style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
                       <div>
                         <p className="text-white/70 text-xs font-medium">Starting Price</p>
-                        <p className="text-white text-2xl font-extrabold mt-0.5">{service.price}</p>
+                        <p className="text-white text-2xl font-extrabold mt-0.5">{service.priceLabel}</p>
                       </div>
                       <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center">
-                        <Tag size={20} className="text-amber-300" />
+                        <Tag size={20} className="text-orange-300" />
                       </div>
                     </div>
                     <div className="p-4 bg-white">
                       <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
-                        <Clock size={14} className="text-purple-400" />
-                        <span>Duration varies by package</span>
+                        <Clock size={14} className="text-pink-400" />
+                        <span>{service.durationLabel ?? 'Duration varies by look'}</span>
                       </div>
                       {service.active ? (
                         <Link to={bookingUrl(service)}
                           className="flex items-center justify-center gap-2 w-full h-11 rounded-xl text-white font-bold text-sm shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all"
-                          style={{ background: 'linear-gradient(135deg,#D4A53F,#F59E0B)', color: '#fff' }}>
+                          style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#fff' }}>
                           Book This Service <ArrowRight size={15} />
                         </Link>
                       ) : (
@@ -321,10 +317,10 @@ export default function ServiceDetail() {
                   </div>
 
                   {/* Category badge */}
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-purple-50 border border-purple-100">
-                    <Sparkles size={14} className="text-purple-500" />
-                    <span className="text-sm font-semibold text-purple-700">
-                      {CATEGORY_LABELS[service.category] ?? service.category}
+                  <div className="flex items-center gap-2 p-3 rounded-xl bg-pink-50 border border-pink-100">
+                    <Sparkles size={14} className="text-pink-500" />
+                    <span className="text-sm font-semibold text-pink-700">
+                      {categoryName || service.category}
                     </span>
                   </div>
 
@@ -341,7 +337,7 @@ export default function ServiceDetail() {
                       ].map(item => (
                         <div key={item} className="flex items-center gap-2.5">
                           <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
-                            style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+                            style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
                             <Check size={9} className="text-white" />
                           </div>
                           <span className="text-sm text-gray-600">{item}</span>
@@ -365,7 +361,7 @@ export default function ServiceDetail() {
             {service.active && (
               <Link to={bookingUrl(service)}
                 className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-sm font-bold hover:-translate-y-0.5 hover:shadow-lg transition-all"
-                style={{ background: 'linear-gradient(135deg,#D4A53F,#F59E0B)', color: '#3B0764' }}>
+                style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#831843' }}>
                 Book Now <ArrowRight size={15} />
               </Link>
             )}

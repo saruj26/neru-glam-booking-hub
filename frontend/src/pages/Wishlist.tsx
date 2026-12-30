@@ -17,7 +17,7 @@ const Wishlist = () => {
       
       <main className="flex-grow">
         {/* Hero Section */}
-        <section className="relative bg-gradient-to-r from-neru-purple to-purple-800 py-16">
+        <section className="relative bg-gradient-to-r from-neru-rose to-pink-800 py-16">
           <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-20"></div>
           <div className="container mx-auto px-4 relative">
             <div className="max-w-4xl mx-auto text-center">
@@ -28,19 +28,19 @@ const Wishlist = () => {
         </section>
         
         {/* Wishlist Content */}
-        <section className="py-12 bg-neru-lightGray">
+        <section className="py-12 bg-neru-blush">
           <div className="container mx-auto px-4">
             {wishlist.length === 0 ? (
               <div className="text-center py-16">
-                <h2 className="text-2xl font-bold text-neru-purple mb-4">Your wishlist is empty</h2>
+                <h2 className="text-2xl font-bold text-neru-rose mb-4">Your wishlist is empty</h2>
                 <p className="text-gray-600 mb-8">Browse our services and add your favorites to your wishlist.</p>
-                <Button asChild className="bg-neru-gold hover:bg-amber-500 text-white">
+                <Button asChild className="bg-neru-coral hover:bg-orange-500 text-white">
                   <Link to="/services">Browse Services</Link>
                 </Button>
               </div>
             ) : (
               <>
-                <h2 className="text-2xl font-bold text-neru-purple mb-8">Your Wishlist ({wishlist.length} items)</h2>
+                <h2 className="text-2xl font-bold text-neru-rose mb-8">Your Wishlist ({wishlist.length} items)</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {wishlist.map((item) => (
                     <Card key={item.id} className="overflow-hidden transition-shadow hover:shadow-lg">
@@ -55,21 +55,21 @@ const Wishlist = () => {
                           className="absolute top-2 right-2 bg-white/80 hover:bg-white rounded-full p-1 transition-colors"
                           aria-label="Remove from wishlist"
                         >
-                          <X className="h-5 w-5 text-neru-purple" />
+                          <X className="h-5 w-5 text-neru-rose" />
                         </button>
                       </div>
                       <CardContent className="p-6">
-                        <h3 className="text-lg font-semibold text-neru-purple mb-2">{item.title}</h3>
+                        <h3 className="text-lg font-semibold text-neru-rose mb-2">{item.title}</h3>
                         <div className="flex justify-between items-center">
-                          <span className="text-neru-gold font-semibold">{item.price}</span>
+                          <span className="text-neru-coral font-semibold">{item.price}</span>
                           <span className="text-sm text-gray-500">{item.category}</span>
                         </div>
                       </CardContent>
                       <CardFooter className="p-6 pt-0 flex justify-between">
-                        <Button asChild variant="outline" className="border-neru-purple text-neru-purple hover:bg-neru-purple/10 w-[48%]">
+                        <Button asChild variant="outline" className="border-neru-rose text-neru-rose hover:bg-neru-rose/10 w-[48%]">
                           <Link to={`/services/${item.id}`}>View Details</Link>
                         </Button>
-                        <Button asChild className="bg-neru-gold hover:bg-amber-500 text-white w-[48%]">
+                        <Button asChild className="bg-neru-coral hover:bg-orange-500 text-white w-[48%]">
                           <Link to={`/booking?service=${item.id}`}>Book Now</Link>
                         </Button>
                       </CardFooter>

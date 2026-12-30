@@ -53,3 +53,4 @@ C:\Neru Beauty Project\neru-glam-booking-hub\backend\NeruGlamApi\obj\Debug\net8.
 C:\Neru Beauty Project\neru-glam-booking-hub\backend\NeruGlamApi\obj\Debug\net8.0\NeruGlamApi.pdb
 C:\Neru Beauty Project\neru-glam-booking-hub\backend\NeruGlamApi\obj\Debug\net8.0\NeruGlamApi.genruntimeconfig.cache
 C:\Neru Beauty Project\neru-glam-booking-hub\backend\NeruGlamApi\obj\Debug\net8.0\ref\NeruGlamApi.dll
+C:\Neru Beauty Project\neru-glam-booking-hub\backend\NeruGlamApi\bin\Debug\net8.0\NeruGlamApi.staticwebassets.runtime.json
