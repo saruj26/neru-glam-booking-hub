@@ -145,6 +145,66 @@
       "PackagePath": "staticwebassets\\uploads\\services\\seed-studio.webp"
     },
     {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-bridal.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-bridal.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-eye.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-eye.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-festive.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-festive.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-general.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-general.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-hair.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-hair.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-lip.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-lip.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-nails.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-nails.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cat-skincare.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cat-skincare.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-cta-salon.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-cta-salon.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-hero-glow.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-hero-glow.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-tip-bridal.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-tip-bridal.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-tip-eye-makeup.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-tip-eye-makeup.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-tip-festive.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-tip-festive.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-tip-lip-care.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-tip-lip-care.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\tips\\seed-tip-skincare.webp",
+      "PackagePath": "staticwebassets\\uploads\\tips\\seed-tip-skincare.webp"
+    },
+    {
       "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.NeruGlamApi.Microsoft.AspNetCore.StaticWebAssets.props",
       "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
     },

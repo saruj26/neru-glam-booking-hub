@@ -30,6 +30,8 @@ public static class DatabaseSeeder
         await SeedGalleryHeroAsync(db);
         await RepairGalleryImagesAsync(db);
         await SeedExampleBeforeAfterAsync(db);
+        await SeedTipsHeroAsync(db);
+        await RepairTipImagesAsync(db);
 
         Console.WriteLine("[NeruGlam] Database seeding complete → NeruGlamDB is ready.");
     }
@@ -495,6 +497,63 @@ public static class DatabaseSeeder
         });
         await db.SeedMarkers.InsertOneAsync(new MongoDB.Bson.BsonDocument { { "_id", marker }, { "at", now } });
         Console.WriteLine("[Seed] example before/after pairs ✓");
+    }
+
+    /* ── Beauty Tips page hero (Admin → Hero Banners, placement "tips") ── */
+    private static async Task SeedTipsHeroAsync(MongoDbService db)
+    {
+        if (await db.HeroBanners.Find(b => b.Placement == "tips").AnyAsync()) return;
+        await db.HeroBanners.InsertOneAsync(new HeroBanner
+        {
+            Name = "Beauty Tips page hero",
+            Placement = "tips",
+            Subtitle = "The Neru Beauty Edit",
+            Heading = "Beauty Secrets for",
+            HighlightedHeading = "Your Everyday Glow",
+            Description = "Simple, salon-tested advice on skincare, makeup, hair and nails, so you look and feel your best between appointments.",
+            ImageAlt = "Smiling South Asian woman with glowing skin, soft pink makeup and flowers in her hair",
+            DesktopImage = "/uploads/tips/seed-hero-glow.webp",
+            PrimaryButtonLabel = "Explore Beauty Tips",
+            PrimaryButtonUrl = "/beauty-tips#articles",
+            ShowPrimaryButton = true,
+            ShowSecondaryButton = false,
+            AnimationType = "fade",
+            DisplayOrder = 1,
+            PublicationStatus = "published",
+        });
+        Console.WriteLine("[NeruGlam] Seeded the Beauty Tips page hero banner.");
+    }
+
+    /* ── Beauty Tips cover images ─────────────────────────────────────────
+     * The seeded articles used external Unsplash photos, several of which did
+     * not match the article (a serum bottle for "Festive Makeup", a red-lip
+     * portrait for "Smoky Eyes"). Point them at relevant local WebP images.
+     * Only touches covers that are still the original seed URL, once.      */
+    private static async Task RepairTipImagesAsync(MongoDbService db)
+    {
+        const string marker = "tips-local-images-v1";
+        var mf = Builders<MongoDB.Bson.BsonDocument>.Filter.Eq("_id", marker);
+        if (await db.SeedMarkers.Find(mf).AnyAsync()) return;
+
+        var map = new (string TipId, string Image, string Alt)[]
+        {
+            ("tip-1", "/uploads/tips/seed-tip-bridal.webp", "Sri Lankan bride in a cream silk saree with gold jewellery and a jasmine-adorned bun"),
+            ("tip-2", "/uploads/tips/seed-tip-skincare.webp", "Woman relaxing during a facial treatment with a cream mask, flowers and candles"),
+            ("tip-3", "/uploads/tips/seed-tip-eye-makeup.webp", "Makeup artist applying eye makeup to a client in a studio"),
+            ("tip-4", "/uploads/tips/seed-tip-lip-care.webp", "Close-up portrait of a woman wearing classic red lipstick"),
+            ("tip-5", "/uploads/tips/seed-tip-festive.webp", "Woman in a pink embroidered saree with festive makeup, jasmine and gold earrings"),
+        };
+        var changed = 0;
+        foreach (var (tipId, image, alt) in map)
+        {
+            var f = Builders<BeautyTip>.Filter;
+            var r = await db.BeautyTips.UpdateOneAsync(
+                f.Eq(t => t.TipId, tipId) & f.Regex(t => t.CoverImage, new MongoDB.Bson.BsonRegularExpression("^https://images\\.unsplash\\.com/")),
+                Builders<BeautyTip>.Update.Set(t => t.CoverImage, image).Set(t => t.ImageAlt, alt));
+            changed += (int)r.ModifiedCount;
+        }
+        await db.SeedMarkers.InsertOneAsync(new MongoDB.Bson.BsonDocument { { "_id", marker }, { "at", DateTime.UtcNow } });
+        Console.WriteLine($"[NeruGlam] Beauty Tips: moved {changed} cover images to local WebP files.");
     }
 
     /* ── Gallery page hero (Admin → Hero Banners, placement "gallery") ── */

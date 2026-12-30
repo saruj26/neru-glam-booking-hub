@@ -469,3 +469,46 @@
   .np-gal-rise > *, .np-gal-hero-media img, .np-gal-card, .np-gal-lb-img { animation: none !important; }
   .np-gal-card img { transition: none !important; transform: none !important; }
 }
+
+/* ═══ Beauty Tips — "The Neru Beauty Edit" (scoped to .np-tips) ═══════════ */
+.np-tips { background: #FFF7F8; color: #38212C; }
+.np-tips .font-serif, .np-tips-serif, .np-tips-h1, .np-tips-h2 { font-family: 'Playfair Display', Georgia, serif; }
+.np-tips-serif { font-weight: 600; }
+.np-tips-h1 { font-weight: 600; color: #38212C; line-height: 1.1; letter-spacing: -0.01em; font-size: clamp(30px, 2.6vw + 14px, 50px); }
+.np-tips-h2 { font-weight: 600; color: #38212C; line-height: 1.15; font-size: clamp(24px, 1.2vw + 16px, 32px); }
+.np-tips-kicker { font-size: 11px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: #8A3A5A; }
+.np-tips-hero-bg {
+  background:
+    radial-gradient(60% 80% at 85% 30%, rgba(245, 213, 223, 0.9) 0%, rgba(245, 213, 223, 0) 70%),
+    radial-gradient(40% 60% at 70% 90%, rgba(255, 228, 210, 0.7) 0%, rgba(255, 228, 210, 0) 70%),
+    #FFF7F8;
+}
+.np-tips-btn {
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px;
+  background: #B51B57; color: #fff; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 10px 22px -14px rgba(181, 27, 87, 0.8);
+  transition: background-color .2s ease, transform .2s ease;
+}
+.np-tips-btn:hover { background: #9C1449; transform: translateY(-1px); }
+.np-tips-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(181, 27, 87, 0.55); }
+.np-tips-more { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #B51B57; transition: gap .2s ease; }
+.np-tips-more:hover { gap: 9px; }
+.np-tips-more:focus-visible, .np-tips-link:focus-visible { outline: 2px solid rgba(181, 27, 87, 0.5); outline-offset: 3px; border-radius: 4px; }
+.np-tips-link { background-image: linear-gradient(#C69A52, #C69A52); background-size: 0% 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size .3s ease; }
+.group:hover .np-tips-link { background-size: 100% 1px; }
+.np-tips-img { transition: transform .6s ease; }
+.group:hover .np-tips-img { transform: scale(1.035); }
+.np-tips-card, .np-tips-lead { transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease; }
+.np-tips-card:hover, .np-tips-lead:hover { transform: translateY(-3px); border-color: #E7C2D0; box-shadow: 0 18px 36px -26px rgba(56, 33, 44, 0.45); }
+.np-tips-cat:focus-visible .np-tips-cat-ring { box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(181, 27, 87, 0.5); }
+.np-tips-rise > * { animation: np-svc-rise .6s ease-out both; }
+.np-tips-rise > *:nth-child(2) { animation-delay: .06s; }
+.np-tips-rise > *:nth-child(3) { animation-delay: .12s; }
+.np-tips-rise > *:nth-child(4) { animation-delay: .18s; }
+.np-tips-rise > *:nth-child(5) { animation-delay: .24s; }
+.np-tips-arch { animation: np-svc-zoom 1s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .np-tips-rise > *, .np-tips-arch { animation: none !important; }
+  .np-tips-img, .np-tips-card, .np-tips-lead, .np-tips-more, .np-tips-btn { transition: none !important; }
+  .group:hover .np-tips-img, .np-tips-card:hover, .np-tips-lead:hover { transform: none; }
+}

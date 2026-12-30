@@ -8,6 +8,7 @@ export interface BeautyTip {
   content: string;
   category: string;
   coverImage: string;
+  imageAlt?: string;   // describes the cover photo; falls back to the title
   tags: string[];
   author: string;
   readTime: number;
@@ -20,6 +21,18 @@ export const TIP_CATEGORIES = [
   'Skincare', 'Bridal Makeup', 'Eye Makeup', 'Lip Care',
   'Hair Care', 'Nail Art', 'Festive Looks', 'General Beauty',
 ] as const;
+
+/** Visuals for the Beauty Tips category navigation (bundled local WebP images). */
+export const TIP_CATEGORY_META: Record<string, { image: string; alt: string }> = {
+  'Skincare':       { image: '/uploads/tips/seed-cat-skincare.webp', alt: 'Facial treatment with a cream mask' },
+  'Bridal Makeup':  { image: '/uploads/tips/seed-cat-bridal.webp',   alt: 'Sri Lankan bride with gold jewellery' },
+  'Eye Makeup':     { image: '/uploads/tips/seed-cat-eye.webp',      alt: 'Artist applying eye makeup' },
+  'Lip Care':       { image: '/uploads/tips/seed-cat-lip.webp',      alt: 'Classic red lipstick close-up' },
+  'Hair Care':      { image: '/uploads/tips/seed-cat-hair.webp',     alt: 'Long healthy wavy hair' },
+  'Nail Art':       { image: '/uploads/tips/seed-cat-nails.webp',    alt: 'Glossy dark manicure with nail art' },
+  'Festive Looks':  { image: '/uploads/tips/seed-cat-festive.webp',  alt: 'Festive makeup with a pink saree' },
+  'General Beauty': { image: '/uploads/tips/seed-cat-general.webp',  alt: 'Soft glam makeup at a salon vanity' },
+};
 
 const KEY = 'neru-beauty-tips';
 

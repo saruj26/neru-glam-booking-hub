@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { toast } from '@/components/ui/use-toast';
@@ -11,13 +11,54 @@ import {
   type BeautyTip, formatDate,
 } from '@/lib/tipsUtils';
 import { beautyTipsApi } from '@/lib/apiService';
+import { mediaUrl } from '@/lib/api';
+import { checkImage } from '@/lib/services';
+
+/* Cover photo: upload to the server (stored under /uploads/tips) or paste an https link. */
+function CoverField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [pct, setPct] = useState<number | null>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [value]);
+  const pick = async (file?: File) => {
+    if (!file) return;
+    const problem = checkImage(file);
+    if (problem) { toast({ title: problem, variant: 'destructive' }); return; }
+    setPct(0);
+    try { onChange(await beautyTipsApi.upload(file, setPct)); }
+    catch (e) { toast({ title: e instanceof Error ? e.message : 'Upload failed', variant: 'destructive' }); }
+    finally { setPct(null); if (ref.current) ref.current.value = ''; }
+  };
+  return (
+    <div>
+      <label className="block text-xs font-bold text-gray-700 mb-1.5">Cover Image</label>
+      <div className="flex gap-2">
+        <input value={value} onChange={e => onChange(e.target.value)} placeholder="Upload a photo, or paste an https:// link"
+          className="flex-1 min-w-0 h-10 rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
+        <button type="button" onClick={() => ref.current?.click()} disabled={pct !== null}
+          className="h-10 px-3.5 rounded-xl text-xs font-bold text-pink-700 bg-pink-50 hover:bg-pink-100 disabled:opacity-60 whitespace-nowrap">
+          {pct !== null ? `${pct}%` : value ? 'Replace' : 'Upload'}
+        </button>
+      </div>
+      <p className="text-[10px] text-gray-400 mt-1">JPG, PNG or WebP · max 5 MB · landscape 4:3 works best</p>
+      {value && (
+        <div className="mt-2 h-24 rounded-xl overflow-hidden border border-gray-100 bg-gray-50 flex items-center justify-center">
+          {broken
+            ? <span className="text-xs text-red-500">Image could not be loaded — check the link</span>
+            : <img src={mediaUrl(value)} alt="" className="w-full h-full object-cover" onError={() => setBroken(true)} />}
+        </div>
+      )}
+      <input ref={ref} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={e => pick(e.target.files?.[0])} />
+    </div>
+  );
+}
 
 /* ══════════════════════════════════════════════════════════════════
    TIP DIALOG — Add / Edit
 ══════════════════════════════════════════════════════════════════ */
 const BLANK: Omit<BeautyTip, 'id' | 'createdAt'> = {
   title: '', excerpt: '', content: '', category: 'General Beauty',
-  coverImage: '', tags: [], author: 'Neru Beauty Team',
+  coverImage: '', imageAlt: '', tags: [], author: 'Neru Beauty Team',
   readTime: 3, featured: false, active: true,
 };
 
@@ -89,17 +130,13 @@ function TipDialog({ initial, onSave, onClose }: {
           </div>
 
           {/* Cover image */}
+          <CoverField value={form.coverImage} onChange={p('coverImage')} />
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">Cover Image URL</label>
-            <input value={form.coverImage} onChange={e => p('coverImage')(e.target.value)}
-              placeholder="https://…/cover.jpg"
+            <label className="block text-xs font-bold text-gray-700 mb-1.5">Image description (alt text)</label>
+            <input value={form.imageAlt ?? ''} onChange={e => p('imageAlt')(e.target.value)} maxLength={200}
+              placeholder="e.g. Bride in a cream saree with gold jewellery"
               className="w-full h-10 rounded-xl border border-gray-200 px-3.5 text-sm focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
-            {form.coverImage && (
-              <div className="mt-2 h-24 rounded-xl overflow-hidden border border-gray-100">
-                <img src={form.coverImage} alt="" className="w-full h-full object-cover"
-                  onError={e => (e.currentTarget.style.display = 'none')} />
-              </div>
-            )}
+            <p className="text-[10px] text-gray-400 mt-1">Read aloud by screen readers. Leave empty to use the title.</p>
           </div>
 
           {/* Category + Read time + Author */}
@@ -212,7 +249,7 @@ function TipCard({ tip, onEdit, onDelete, onToggle }: {
       {/* Cover */}
       <div className="relative h-44 bg-gradient-to-br from-purple-50 to-pink-50 flex-shrink-0">
         {tip.coverImage
-          ? <img src={tip.coverImage} alt={tip.title} className="w-full h-full object-cover" />
+          ? <img src={mediaUrl(tip.coverImage)} alt={tip.imageAlt || tip.title} className="w-full h-full object-cover" />
           : <div className="w-full h-full flex items-center justify-center"><Lightbulb size={36} className="text-purple-200" /></div>}
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
@@ -294,11 +331,11 @@ export default function AdminBeautyTips() {
     if (exists) {
       beautyTipsApi.update(tip.tipId ?? tip.id, tip)
         .then(t => { setTips(prev => prev.map(x => x.id === tip.id ? t : x)); toast({ title: 'Tip updated ✓' }); })
-        .catch(() => toast({ title: 'Update failed', variant: 'destructive' }));
+        .catch((e) => toast({ title: e instanceof Error ? e.message : 'Update failed', variant: 'destructive' }));
     } else {
       beautyTipsApi.create(tip)
         .then(t => { setTips(prev => [t, ...prev]); toast({ title: 'Tip published ✓' }); })
-        .catch(() => toast({ title: 'Create failed', variant: 'destructive' }));
+        .catch((e) => toast({ title: e instanceof Error ? e.message : 'Create failed', variant: 'destructive' }));
     }
     setDialog({ open: false, data: null });
   };

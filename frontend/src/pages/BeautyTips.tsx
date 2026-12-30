@@ -1,279 +1,383 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { Clock, ArrowRight, Sparkles, Search, Lightbulb, BookOpen, Star } from 'lucide-react';
-import { getActiveTipsAsync, getFeaturedTipsAsync, TIP_CATEGORIES, formatDate, type BeautyTip } from '@/lib/tipsUtils';
+import SafeImage from '@/components/services/SafeImage';
+import { beautyTipsApi } from '@/lib/apiService';
+import { heroBannersApi } from '@/lib/heroBanners';
+import { TIP_CATEGORIES, TIP_CATEGORY_META, formatDate, type BeautyTip } from '@/lib/tipsUtils';
+import { ArrowRight, ArrowUpRight, Clock, Search, X, LayoutGrid, RefreshCw, BookOpen, CalendarHeart } from 'lucide-react';
 
-/* ── Category pill colours ───────────────────────────────────── */
-const CAT_COLORS: Record<string, { bg: string; text: string }> = {
-  'Skincare':        { bg: '#FFE4EC', text: '#E91E63' },
-  'Bridal Makeup':   { bg: '#FDF2F8', text: '#BE185D' },
-  'Eye Makeup':      { bg: '#EFF6FF', text: '#1D4ED8' },
-  'Lip Care':        { bg: '#FFF1F2', text: '#E11D48' },
-  'Hair Care':       { bg: '#F0FDF4', text: '#15803D' },
-  'Nail Art':        { bg: '#FFF7ED', text: '#C2410C' },
-  'Festive Looks':   { bg: '#FFF7ED', text: '#C2410C' },
-  'General Beauty':  { bg: '#FFF7F8', text: '#DB2777' },
-};
-function catStyle(cat: string) { return CAT_COLORS[cat] ?? { bg: '#F3F4F6', text: '#374151' }; }
+/* ──────────────────────────────────────────────────────────────────────────
+   Beauty Tips — "The Neru Beauty Edit"
+   An editorial / magazine layout with its own palette (scoped under .np-tips):
+   blush #FFF7F8 · rose #F5D5DF · deep rose #B51B57 · gold #C69A52 · plum #38212C
+   All articles, the hero and images come from the backend (Admin → Beauty Tips,
+   Admin → Hero Banners → "Beauty Tips page hero").
+────────────────────────────────────────────────────────────────────────── */
 
-/* ── Shared badge ───────────────────────────────────────────── */
-const SectionBadge = ({ text }: { text: string }) => (
-  <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-neru-rose bg-neru-rose/10 px-4 py-1.5 rounded-full mb-4">
-    {text}
-  </span>
+const ALL = 'All';
+const tipUrl = (t: BeautyTip) => `/beauty-tips/${t.tipId || t.id}`;
+const altFor = (t: BeautyTip) => t.imageAlt || t.title;
+
+const Wrap = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
+  <div className={`max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 ${className}`}>{children}</div>
 );
 
-/* ── Tip Card ───────────────────────────────────────────────── */
-function TipCard({ tip }: { tip: BeautyTip }) {
-  const cs = catStyle(tip.category);
+/** Magazine-style section heading: "01 — Editor's Picks". */
+function SectionTitle({ no, kicker, title, aside, id }: { no: string; kicker: string; title: string; aside?: ReactNode; id: string }) {
   return (
-    <Link to={`/beauty-tips/${tip.tipId || tip.id}`}
-      className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden flex flex-col">
-      {/* Cover */}
-      <div className="relative h-48 overflow-hidden bg-gradient-to-br from-pink-50 to-pink-50 flex-shrink-0">
-        {tip.coverImage
-          ? <img src={tip.coverImage} alt={tip.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-          : <div className="w-full h-full flex items-center justify-center"><Lightbulb size={40} className="text-pink-200" /></div>
-        }
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-        {tip.featured && (
-          <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-white"
-            style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)' }}>
-            <Sparkles size={8} /> Featured
-          </div>
-        )}
-        <div className="absolute bottom-3 left-3">
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold" style={{ background: cs.bg, color: cs.text }}>
-            {tip.category}
-          </span>
+    <div className="flex items-end justify-between gap-4 mb-6 md:mb-7">
+      <div>
+        <p className="np-tips-kicker flex items-center gap-3">
+          <span className="font-serif italic text-[15px] text-[#C69A52] tracking-normal normal-case">{no}</span>
+          <span className="h-px w-8 bg-[#C69A52]/60" aria-hidden="true" />
+          {kicker}
+        </p>
+        <h2 id={id} className="np-tips-h2 mt-2">{title}</h2>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+const Meta = ({ tip, light = false }: { tip: BeautyTip; light?: boolean }) => (
+  <p className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] ${light ? 'text-[#6E5A63]' : 'text-[#7A6670]'}`}>
+    <time dateTime={tip.createdAt} className="whitespace-nowrap">{formatDate(tip.createdAt)}</time>
+    <span aria-hidden="true" className="w-1 h-1 rounded-full bg-[#C69A52]" />
+    <span className="inline-flex items-center gap-1 whitespace-nowrap"><Clock size={12} aria-hidden="true" /> {tip.readTime} min read</span>
+  </p>
+);
+
+const CatLabel = ({ children }: { children: ReactNode }) => (
+  <span className="inline-block text-[10.5px] font-semibold tracking-[0.16em] uppercase text-[#B51B57]">{children}</span>
+);
+
+/* ── Editor's Picks ─────────────────────────────────────────────────────── */
+function LeadStory({ tip }: { tip: BeautyTip }) {
+  return (
+    <article className="np-tips-lead group relative flex flex-col h-full bg-white rounded-[18px] border border-[#F0DCE3] overflow-hidden">
+      <Link to={tipUrl(tip)} tabIndex={-1} aria-hidden="true" className="block relative aspect-[16/10] overflow-hidden">
+        <SafeImage src={tip.coverImage} alt="" loading="eager" className="np-tips-img w-full h-full object-cover object-[center_25%]" />
+        <span className="absolute top-4 left-4 px-2.5 py-1 rounded-full bg-white/95 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#38212C]">Editor's pick</span>
+      </Link>
+      <div className="flex flex-col flex-1 p-5 md:p-6">
+        <CatLabel>{tip.category}</CatLabel>
+        <h3 className="np-tips-serif mt-2 text-[24px] md:text-[28px] leading-[1.2] text-[#38212C]">
+          <Link to={tipUrl(tip)} className="np-tips-link">{tip.title}</Link>
+        </h3>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-[#5C4A52] line-clamp-3">{tip.excerpt}</p>
+        <div className="mt-auto pt-4 flex items-center justify-between gap-3 flex-wrap">
+          <Meta tip={tip} />
+          <Link to={tipUrl(tip)} className="np-tips-more" aria-label={`Read article: ${tip.title}`}>Read Article <ArrowRight size={14} /></Link>
         </div>
       </div>
+    </article>
+  );
+}
 
-      {/* Body */}
-      <div className="p-5 flex flex-col flex-1">
-        <div className="flex items-center gap-3 text-[11px] text-gray-400 mb-2.5">
-          <span className="flex items-center gap-1"><Clock size={10} /> {tip.readTime} min read</span>
-          <span>·</span>
-          <span>{formatDate(tip.createdAt)}</span>
-        </div>
-        <h3 className="font-bold text-gray-900 text-base leading-snug group-hover:text-neru-rose transition-colors line-clamp-2 mb-2">
-          {tip.title}
+function SideStory({ tip }: { tip: BeautyTip }) {
+  return (
+    <article className="group grid grid-cols-[minmax(0,42%)_1fr] bg-white rounded-[18px] border border-[#F0DCE3] overflow-hidden">
+      <Link to={tipUrl(tip)} tabIndex={-1} aria-hidden="true" className="relative block overflow-hidden min-h-[170px]">
+        <SafeImage src={tip.coverImage} alt="" loading="lazy" className="np-tips-img absolute inset-0 w-full h-full object-cover object-[center_25%]" />
+      </Link>
+      <div className="flex flex-col p-4 md:p-5 min-w-0">
+        <CatLabel>{tip.category}</CatLabel>
+        <h3 className="np-tips-serif mt-1.5 text-[18px] leading-[1.28] text-[#38212C] line-clamp-3">
+          <Link to={tipUrl(tip)} className="np-tips-link">{tip.title}</Link>
         </h3>
-        <p className="text-gray-500 text-sm leading-relaxed line-clamp-3 flex-1">{tip.excerpt}</p>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5C4A52] line-clamp-2">{tip.excerpt}</p>
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2 flex-wrap">
+          <Meta tip={tip} />
+          <Link to={tipUrl(tip)} className="np-tips-more" aria-label={`Read article: ${tip.title}`}>Read <ArrowRight size={14} /></Link>
+        </div>
+      </div>
+    </article>
+  );
+}
 
-        {/* Tags */}
+/* ── Article grid card ──────────────────────────────────────────────────── */
+function ArticleCard({ tip }: { tip: BeautyTip }) {
+  return (
+    <article className="np-tips-card group flex flex-col bg-white rounded-[16px] border border-[#F0DCE3] overflow-hidden">
+      <Link to={tipUrl(tip)} tabIndex={-1} aria-hidden="true" className="relative block aspect-[4/3] overflow-hidden">
+        <SafeImage src={tip.coverImage} alt="" loading="lazy" className="np-tips-img w-full h-full object-cover object-[center_25%]" />
+      </Link>
+      <div className="flex flex-col flex-1 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <CatLabel>{tip.category}</CatLabel>
+          {tip.featured && <span className="text-[10px] font-semibold text-[#C69A52] tracking-wide uppercase">Featured</span>}
+        </div>
+        <h3 className="np-tips-serif mt-2 text-[19px] leading-[1.3] text-[#38212C] line-clamp-2">
+          <Link to={tipUrl(tip)} className="np-tips-link">{tip.title}</Link>
+        </h3>
+        <div className="mt-1.5"><Meta tip={tip} /></div>
+        <p className="mt-2.5 text-[14px] leading-relaxed text-[#5C4A52] line-clamp-3">{tip.excerpt}</p>
         {tip.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-3">
-            {tip.tags.slice(0, 3).map(t => (
-              <span key={t} className="text-[10px] px-2 py-0.5 rounded-full bg-pink-50 text-pink-600 font-medium">{t}</span>
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tags">
+            {tip.tags.slice(0, 3).map((t) => (
+              <li key={t} className="text-[11px] px-2 py-0.5 rounded-full bg-[#FFF7F8] border border-[#F5D5DF] text-[#8A3A5A]">#{t}</li>
             ))}
-          </div>
+          </ul>
         )}
-
-        {/* CTA */}
-        <div className="flex items-center gap-1.5 mt-4 text-neru-rose text-xs font-bold group-hover:gap-2.5 transition-all">
-          Read Full Tip <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
+        <div className="flex-1 min-h-4" aria-hidden="true" />
+        <div className="pt-3.5 border-t border-dashed border-[#F0DCE3]">
+          <Link to={tipUrl(tip)} className="np-tips-more" aria-label={`Read full article: ${tip.title}`}>Read Full Article <ArrowRight size={14} /></Link>
         </div>
       </div>
-    </Link>
+    </article>
   );
 }
 
-/* ── Featured card (larger, left-side hero) ─────────────────── */
-function FeaturedCard({ tip }: { tip: BeautyTip }) {
-  const cs = catStyle(tip.category);
-  return (
-    <Link to={`/beauty-tips/${tip.tipId || tip.id}`}
-      className="group relative rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 flex flex-col min-h-[380px]">
-      {tip.coverImage
-        ? <img src={tip.coverImage} alt={tip.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        : <div className="absolute inset-0 bg-gradient-to-br from-pink-600 to-pink-600" />
-      }
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-      <div className="relative z-10 mt-auto p-7">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold" style={{ background: cs.bg, color: cs.text }}>{tip.category}</span>
-          <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold"
-            style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#fff' }}>
-            <Star size={8} fill="currentColor" /> Featured
-          </span>
-        </div>
-        <h3 className="text-white font-extrabold text-xl md:text-2xl leading-tight mb-2 line-clamp-2"
-          style={{ fontFamily: "'Playfair Display',serif" }}>
-          {tip.title}
-        </h3>
-        <p className="text-white/75 text-sm leading-relaxed line-clamp-2 mb-4">{tip.excerpt}</p>
-        <div className="flex items-center gap-3 text-white/60 text-xs">
-          <span className="flex items-center gap-1"><Clock size={11} /> {tip.readTime} min read</span>
-          <span>·</span>
-          <span className="flex items-center gap-1.5 font-bold text-orange-300">Read Now <ArrowRight size={12} /></span>
-        </div>
-      </div>
-    </Link>
-  );
-}
+const CardSkeleton = () => (
+  <div className="bg-white rounded-[16px] border border-[#F0DCE3] overflow-hidden animate-pulse" aria-hidden="true">
+    <div className="aspect-[4/3] bg-[#F9E8EE]" />
+    <div className="p-5 space-y-3"><div className="h-3 w-20 bg-[#F5D5DF] rounded" /><div className="h-5 w-4/5 bg-[#F9E8EE] rounded" /><div className="h-3 w-full bg-[#FBEFF3] rounded" /><div className="h-3 w-2/3 bg-[#FBEFF3] rounded" /></div>
+  </div>
+);
 
-/* ══════════════════════════════════════════════════════════════
-   MAIN PAGE
-══════════════════════════════════════════════════════════════ */
+/* ══ Page ════════════════════════════════════════════════════════════════ */
 export default function BeautyTips() {
-  const [allTips, setAllTips]   = useState<BeautyTip[]>([]);
-  const [featured, setFeatured] = useState<BeautyTip[]>([]);
-  const [catFilter, setCatFilter] = useState('All');
-  const [search, setSearch]     = useState('');
+  const [params, setParams] = useSearchParams();
+  const category = params.get('category') ?? ALL;
+  const query = params.get('q') ?? '';
+  const [draft, setDraft] = useState(query);
+  const articlesRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    getActiveTipsAsync().then(setAllTips).catch(() => {});
-    getFeaturedTipsAsync(3).then(setFeatured).catch(() => {});
-  }, []);
+  const tipsQ = useQuery({ queryKey: ['beauty-tips', 'active'], queryFn: () => beautyTipsApi.getActive(), staleTime: 60_000 });
+  const heroQ = useQuery({ queryKey: ['hero-banners', 'public', 'tips'], queryFn: () => heroBannersApi.getPublic('tips'), staleTime: 60_000 });
 
-  const filtered = allTips
-    .filter(t => catFilter === 'All' || t.category === catFilter)
-    .filter(t =>
-      t.title.toLowerCase().includes(search.toLowerCase()) ||
-      t.excerpt.toLowerCase().includes(search.toLowerCase()) ||
-      t.tags.some(tag => tag.toLowerCase().includes(search.toLowerCase()))
-    );
+  const tips = useMemo(
+    () => [...(tipsQ.data ?? [])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+    [tipsQ.data],
+  );
+  const counts = useMemo(() => {
+    const m: Record<string, number> = {};
+    tips.forEach((t) => { m[t.category] = (m[t.category] ?? 0) + 1; });
+    return m;
+  }, [tips]);
+  // categories: the standard list plus any custom ones admins have used
+  const categories = useMemo(
+    () => [...TIP_CATEGORIES, ...Object.keys(counts).filter((c) => !(TIP_CATEGORIES as readonly string[]).includes(c))],
+    [counts],
+  );
+
+  const filtering = category !== ALL || query.trim() !== '';
+  const q = query.trim().toLowerCase();
+  const matches = tips.filter((t) =>
+    (category === ALL || t.category === category) &&
+    (!q || [t.title, t.excerpt, t.category, ...t.tags].some((s) => s.toLowerCase().includes(q))),
+  );
+  const picks = tips.filter((t) => t.featured).slice(0, 3);
+  // Unfiltered: the grid continues after Editor's Picks (no duplicates). Filtered: every match.
+  const grid = filtering ? matches : tips.filter((t) => !picks.includes(t));
+
+  const update = (next: { category?: string; q?: string }, scroll = true) => {
+    const p = new URLSearchParams(params);
+    const c = next.category ?? category;
+    const s = next.q ?? query;
+    if (c && c !== ALL) p.set('category', c); else p.delete('category');
+    if (s.trim()) p.set('q', s.trim()); else p.delete('q');
+    setParams(p, { replace: true });
+    if (scroll) requestAnimationFrame(() => articlesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const submit = (e: FormEvent) => { e.preventDefault(); update({ q: draft }); };
+  const clear = () => { setDraft(''); update({ category: ALL, q: '' }); };
+
+  /* hero (admin-managed, with editorial defaults) */
+  const hero = heroQ.data?.[0];
+  const heroImg = hero ? (hero.mediaType === 'video' ? hero.posterImage || hero.desktopImage : hero.desktopImage) : '/uploads/tips/seed-hero-glow.webp';
+  const label = hero?.subtitle || 'The Neru Beauty Edit';
+  const heading = hero?.heading ?? 'Beauty Secrets for';
+  const highlight = hero ? hero.highlightedHeading : 'Your Everyday Glow';
+  const intro = hero?.description ?? 'Simple, salon-tested advice on skincare, makeup, hair and nails, so you look and feel your best between appointments.';
+  const exploreLabel = hero?.showPrimaryButton ? hero.primaryButtonLabel || 'Explore Beauty Tips' : 'Explore Beauty Tips';
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FFF7F8]">
+    <div className="flex flex-col min-h-screen">
       <Header />
-      <main className="flex-grow">
+      <main className="np-tips flex-grow">
 
-        {/* ── Hero ────────────────────────────────────────────── */}
-        <section className="relative overflow-hidden"
-          style={{ background: 'linear-gradient(135deg,#831843 0%,#C2185B 45%,#F43F5E 75%,#C2410C 100%)', paddingTop: '80px', paddingBottom: '90px' }}>
-          {/* Soft background texture */}
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1487412947147-5cdc1cdc5564?auto=format&fit=crop&w=1600&q=80')] bg-cover bg-center opacity-10" />
-          {/* Decorative blobs */}
-          <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
-            style={{ background: 'radial-gradient(circle,#F97316,transparent)' }} />
-          <div className="absolute bottom-0 right-1/4 w-72 h-72 rounded-full opacity-[0.15] blur-3xl pointer-events-none"
-            style={{ background: 'radial-gradient(circle,#F43F5E,transparent)' }} />
-          {/* Bottom page-colour fade */}
-          <div className="absolute -bottom-1 left-0 right-0 h-16 bg-gradient-to-t from-[#FFF7F8] to-transparent pointer-events-none" />
+        {/* ── 1. Editorial hero ─────────────────────────────────────────── */}
+        <section className="relative overflow-hidden border-b border-[#F0DCE3]" aria-labelledby="tips-title">
+          <div className="np-tips-hero-bg absolute inset-0" aria-hidden="true" />
+          <Wrap className="relative grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-8 lg:gap-14 items-center py-8 md:py-10 lg:py-12">
+            <div className="np-tips-rise order-2 md:order-1">
+              <p className="np-tips-kicker flex items-center gap-3">
+                <span className="h-px w-8 bg-[#C69A52]" aria-hidden="true" /> {label}
+              </p>
+              <h1 id="tips-title" className="np-tips-h1 mt-4">
+                {heading}{highlight && <> <em className="not-italic text-[#B51B57]">{highlight}</em></>}
+              </h1>
+              <p className="mt-3 font-serif italic text-[18px] md:text-[20px] text-[#C69A52]">Expert advice. Timeless beauty.</p>
+              {intro && <p className="mt-3 max-w-[520px] text-[15px] leading-relaxed text-[#5C4A52]">{intro}</p>}
 
-          <div className="container mx-auto px-4 relative z-10 text-center">
-            {/* Badge — white/amber on dark bg */}
-            <div className="inline-flex items-center gap-2 bg-white/15 border border-white/25 backdrop-blur-sm px-5 py-2 rounded-full text-white text-xs font-semibold mb-6 tracking-wider uppercase">
-              <Lightbulb size={13} className="text-orange-300" /> Expert Beauty Advice
+              <form onSubmit={submit} role="search" className="mt-6 max-w-[520px]">
+                <label htmlFor="tips-search" className="sr-only">Search beauty articles</label>
+                <div className="flex items-center gap-2 p-1.5 bg-white rounded-full border border-[#F0DCE3] shadow-[0_12px_30px_-20px_rgba(56,33,44,0.45)] focus-within:border-[#B51B57]/50 focus-within:ring-2 focus-within:ring-[#B51B57]/15">
+                  <Search size={17} className="ml-3 text-[#A08490] flex-shrink-0" aria-hidden="true" />
+                  <input
+                    id="tips-search" type="search" value={draft} onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Search skincare, bridal, lipstick…"
+                    className="flex-1 min-w-0 h-10 bg-transparent text-[14px] text-[#38212C] placeholder:text-[#A08490] focus:outline-none"
+                  />
+                  <button type="submit" className="np-tips-btn h-10 px-4 sm:px-5 text-[13px]">
+                    <span className="hidden sm:inline">{exploreLabel}</span><span className="sm:hidden">Search</span>
+                  </button>
+                </div>
+              </form>
+              {tips.length > 0 && (
+                <p className="mt-4 inline-flex items-center gap-2 text-[13px] text-[#7A6670]">
+                  <BookOpen size={14} className="text-[#C69A52]" aria-hidden="true" /> {tips.length} article{tips.length !== 1 ? 's' : ''} in the edit
+                </p>
+              )}
             </div>
 
-            <h1 className="font-extrabold text-white mb-5 leading-tight"
-              style={{ fontFamily: "'Playfair Display',serif", fontSize: 'clamp(2.2rem,6vw,3.75rem)' }}>
-              Beauty Tips &amp;
-              <span className="block mt-1" style={{ color: '#FDBA74' }}>Expert Guides</span>
-            </h1>
-
-            <p className="text-white/80 max-w-2xl mx-auto mb-6 leading-relaxed"
-              style={{ fontSize: 'clamp(0.95rem,2vw,1.125rem)' }}>
-              Discover professional beauty secrets, makeup tutorials, and skincare advice
-              from our expert artists at Neru Beauty Studio.
-            </p>
-
-            {/* Stats row */}
-            <div className="flex items-center justify-center gap-2 text-white/60 text-sm mb-8">
-              <BookOpen size={14} className="text-orange-300" />
-              <span>{allTips.length} expert tips published</span>
+            {/* arched portrait with a gold keyline — this page's signature shape */}
+            <div className="order-1 md:order-2 flex justify-center md:justify-end">
+              <div className="np-tips-arch relative w-[230px] sm:w-[280px] md:w-[320px] lg:w-[360px]">
+                <div className="absolute inset-0 translate-x-3 translate-y-3 rounded-t-full rounded-b-[24px] border border-[#C69A52]/70" aria-hidden="true" />
+                <div className="relative aspect-[4/5] rounded-t-full rounded-b-[24px] overflow-hidden bg-[#F5D5DF]">
+                  <SafeImage src={heroImg} alt={hero?.imageAlt || 'Smiling woman with glowing skin and soft makeup'} className="w-full h-full object-cover object-[center_30%]" {...({ fetchpriority: 'high' } as Record<string, string>)} />
+                </div>
+                <span className="hidden sm:flex absolute -left-6 bottom-10 items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-[#F0DCE3] shadow-sm text-[12px] font-medium text-[#38212C]">
+                  <span className="w-2 h-2 rounded-full bg-[#C69A52]" aria-hidden="true" /> Tips from our artists
+                </span>
+              </div>
             </div>
-
-            {/* Search bar */}
-            <div className="max-w-lg mx-auto relative">
-              <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search tips, categories, or tags…"
-                className="w-full h-13 pl-11 pr-5 rounded-2xl text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-pink-400 bg-white shadow-xl"
-                style={{ height: '52px' }}
-              />
-            </div>
-          </div>
+          </Wrap>
         </section>
 
-        {/* ── Featured Tips ───────────────────────────────────── */}
-        {featured.length > 0 && !search && catFilter === 'All' && (
-          <section className="py-16 bg-[#FFF7F8]">
-            <div className="container mx-auto px-4">
-              <div className="mb-8">
-                <SectionBadge text="Featured" />
-                <h2 className="text-2xl md:text-3xl font-bold text-gray-900">Editor's Picks</h2>
+        {/* ── 2. Visual categories ──────────────────────────────────────── */}
+        <nav className="py-6 md:py-7 bg-white border-b border-[#F0DCE3]" aria-label="Beauty tip categories">
+          <Wrap>
+            <ul className="np-noscroll flex gap-4 md:gap-5 overflow-x-auto md:justify-center -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+              {[ALL, ...categories].map((c) => {
+                const on = category === c;
+                const meta = TIP_CATEGORY_META[c];
+                const n = c === ALL ? tips.length : counts[c] ?? 0;
+                return (
+                  <li key={c} className="flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => update({ category: c })}
+                      aria-pressed={on}
+                      className="np-tips-cat group flex flex-col items-center gap-2 w-[84px] focus-visible:outline-none"
+                    >
+                      <span className={`np-tips-cat-ring relative w-[68px] h-[68px] rounded-full p-[3px] transition-all duration-200 ${on ? 'bg-[conic-gradient(#B51B57,#C69A52,#B51B57)]' : 'bg-[#F0DCE3] group-hover:bg-[#E7C2D0]'}`}>
+                        <span className="block w-full h-full rounded-full overflow-hidden bg-[#FFF7F8] border-2 border-white">
+                          {meta ? (
+                            <SafeImage src={meta.image} alt="" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                          ) : (
+                            <span className="w-full h-full flex items-center justify-center text-[#B51B57]">
+                              <LayoutGrid size={22} aria-hidden="true" />
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <span className={`text-[12px] leading-tight text-center ${on ? 'font-semibold text-[#B51B57]' : 'text-[#38212C]'}`}>
+                        {c === ALL ? 'All Tips' : c}
+                        <span className="block text-[10.5px] text-[#A08490] font-normal">{tipsQ.isLoading ? '\u00a0' : `${n} article${n !== 1 ? 's' : ''}`}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Wrap>
+        </nav>
+
+        {/* ── 3. Editor's Picks (asymmetric) ────────────────────────────── */}
+        {!filtering && picks.length > 0 && (
+          <section className="py-10 md:py-12" aria-labelledby="picks-title">
+            <Wrap>
+              <SectionTitle no="01" kicker="Curated for you" title="Editor's Picks" id="picks-title" />
+              <div className={`grid gap-5 ${picks.length > 1 ? 'lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]' : ''}`}>
+                <LeadStory tip={picks[0]} />
+                {picks.length > 1 && (
+                  <div className="grid gap-5 content-start lg:grid-rows-2 lg:content-stretch">
+                    {picks.slice(1).map((t) => <SideStory key={t.tipId || t.id} tip={t} />)}
+                  </div>
+                )}
               </div>
-              <div className="grid md:grid-cols-3 gap-5">
-                {featured.map(tip => <FeaturedCard key={tip.id} tip={tip} />)}
-              </div>
-            </div>
+            </Wrap>
           </section>
         )}
 
-        {/* ── Category filter ─────────────────────────────────── */}
-        <section className="py-4 bg-white border-y border-gray-100 sticky top-[70px] z-40 shadow-sm">
-          <div className="container mx-auto px-4">
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" style={{ scrollbarWidth: 'none' }}>
-              {['All', ...TIP_CATEGORIES].map(cat => (
-                <button key={cat} onClick={() => setCatFilter(cat)}
-                  className="flex-shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200"
-                  style={catFilter === cat
-                    ? { background: 'linear-gradient(135deg,#E91E63,#F97316)', color: '#fff', boxShadow: '0 4px 12px rgba(233,30,99,0.3)' }
-                    : { background: '#F3F4F6', color: '#6B7280' }}>
-                  {cat}
+        {/* ── 4. Latest articles ────────────────────────────────────────── */}
+        <section id="articles" ref={articlesRef} className={`scroll-mt-20 lg:scroll-mt-24 pb-12 md:pb-14 ${!filtering && picks.length > 0 ? 'pt-2' : 'pt-10 md:pt-12'}`} aria-labelledby="latest-title">
+          <Wrap>
+            <SectionTitle
+              no={!filtering && picks.length > 0 ? '02' : '01'}
+              kicker={filtering ? 'Search results' : 'Fresh from the edit'}
+              title={filtering ? (category !== ALL ? category : 'Matching articles') : 'Latest Beauty Articles'}
+              id="latest-title"
+              aside={filtering && !tipsQ.isLoading ? (
+                <button type="button" onClick={clear} className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#F0DCE3] bg-white text-[12.5px] font-medium text-[#B51B57] hover:bg-[#FFF7F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B51B57]/30">
+                  <X size={14} aria-hidden="true" /> Clear filters
                 </button>
-              ))}
-            </div>
-          </div>
-        </section>
+              ) : undefined}
+            />
 
-        {/* ── All Tips Grid ───────────────────────────────────── */}
-        <section className="py-14">
-          <div className="container mx-auto px-4">
-            {/* Result count */}
-            {(search || catFilter !== 'All') && (
-              <p className="text-sm text-gray-500 mb-6">
-                {filtered.length} tip{filtered.length !== 1 ? 's' : ''} found
-                {catFilter !== 'All' ? ` in "${catFilter}"` : ''}
-                {search ? ` for "${search}"` : ''}
+            {filtering && !tipsQ.isLoading && !tipsQ.isError && (
+              <p className="-mt-3 mb-5 text-[13px] text-[#7A6670]" role="status" aria-live="polite">
+                {matches.length} article{matches.length !== 1 ? 's' : ''}
+                {category !== ALL ? <> in <b className="font-semibold text-[#38212C]">{category}</b></> : null}
+                {query ? <> for “<b className="font-semibold text-[#38212C]">{query}</b>”</> : null}
               </p>
             )}
 
-            {filtered.length === 0 ? (
-              <div className="text-center py-20 text-gray-400">
-                <Lightbulb size={48} className="mx-auto mb-4 opacity-30" />
-                <p className="text-lg font-medium">No tips found</p>
-                <p className="text-sm mt-1">Try a different category or search term</p>
-                <button onClick={() => { setSearch(''); setCatFilter('All'); }}
-                  className="mt-4 px-5 h-9 rounded-xl text-white text-sm font-bold mx-auto block"
-                  style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
-                  Clear Filters
-                </button>
+            {tipsQ.isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+            ) : tipsQ.isError ? (
+              <div className="max-w-md mx-auto text-center rounded-2xl border border-[#F0DCE3] bg-white px-6 py-8">
+                <p className="np-tips-serif text-xl text-[#38212C]">We couldn't load the articles</p>
+                <p className="mt-1 text-sm text-[#7A6670]">Please check your connection and try again.</p>
+                <button type="button" onClick={() => tipsQ.refetch()} className="np-tips-btn mt-4 h-10 px-5 text-[13px] inline-flex items-center gap-2"><RefreshCw size={14} /> Try again</button>
+              </div>
+            ) : grid.length === 0 ? (
+              <div className="max-w-md mx-auto text-center rounded-2xl border border-dashed border-[#E7C2D0] bg-white px-6 py-8">
+                <Search size={26} className="mx-auto text-[#E7C2D0]" aria-hidden="true" />
+                <p className="mt-2 np-tips-serif text-xl text-[#38212C]">{filtering ? 'No articles match your search' : 'More articles coming soon'}</p>
+                <p className="mt-1 text-sm text-[#7A6670]">{filtering ? 'Try another word or browse a different category.' : 'Our artists are writing new tips — check back soon.'}</p>
+                {filtering && <button type="button" onClick={clear} className="np-tips-btn mt-4 h-10 px-5 text-[13px]">Clear filters</button>}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filtered.map(tip => <TipCard key={tip.id} tip={tip} />)}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
+                {grid.map((t) => <ArticleCard key={t.tipId || t.id} tip={t} />)}
               </div>
             )}
-          </div>
+          </Wrap>
         </section>
 
-        {/* ── CTA ─────────────────────────────────────────────── */}
-        <section className="py-16 bg-neru-darkGray">
-          <div className="container mx-auto px-4 text-center">
-            <Sparkles size={28} className="text-neru-coral mx-auto mb-3" />
-            <h2 className="text-3xl font-bold text-white mb-3">Ready to Glow?</h2>
-            <p className="text-gray-300 mb-7 max-w-md mx-auto">
-              Put these tips into action with a professional session at Neru Beauty Studio.
-            </p>
-            <Link to="/booking"
-              className="inline-flex items-center gap-2 px-8 py-3.5 text-sm font-bold rounded-full hover:-translate-y-0.5 hover:shadow-lg transition-all"
-              style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#831843' }}>
-              Book an Appointment <ArrowRight size={15} />
-            </Link>
-          </div>
+        {/* ── 5. Appointment CTA (split, blush) ─────────────────────────── */}
+        <section className="pb-12 md:pb-16" aria-labelledby="tips-cta-title">
+          <Wrap>
+            <div className="grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-stretch rounded-[22px] overflow-hidden bg-[#F5D5DF]/55 border border-[#F0DCE3]">
+              <div className="relative min-h-[220px] md:min-h-[300px]">
+                <SafeImage src="/uploads/tips/seed-cta-salon.webp" alt="Makeup artist's vanity with brushes and a client in a silk saree" loading="lazy" className="absolute inset-0 w-full h-full object-cover object-[center_30%]" />
+              </div>
+              <div className="p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+                <p className="np-tips-kicker flex items-center gap-3"><span className="h-px w-8 bg-[#C69A52]" aria-hidden="true" /> Ready when you are</p>
+                <h2 id="tips-cta-title" className="np-tips-h2 mt-3">From Beauty Tips to <em className="not-italic text-[#B51B57]">Beautiful Results</em></h2>
+                <p className="mt-3 text-[15px] leading-relaxed text-[#5C4A52] max-w-[460px]">Let our professional artists bring your perfect look to life.</p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Link to="/booking" className="np-tips-btn h-11 px-6 text-[14px] inline-flex items-center gap-2">
+                    <CalendarHeart size={16} aria-hidden="true" /> Book Your Beauty Session
+                  </Link>
+                  <Link to="/services" className="h-11 px-5 inline-flex items-center gap-1.5 rounded-full border border-[#38212C]/15 bg-white/70 text-[14px] font-medium text-[#38212C] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B51B57]/30">
+                    View Services <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </Wrap>
         </section>
-
       </main>
-      <Footer />
+      {/* this page ends with its own booking section, so skip the footer strip */}
+      <Footer hideCta />
     </div>
   );
 }

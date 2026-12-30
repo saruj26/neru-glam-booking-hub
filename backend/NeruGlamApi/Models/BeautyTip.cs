@@ -3,6 +3,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace NeruGlamApi.Models;
 
+[BsonIgnoreExtraElements]
 public class BeautyTip
 {
     [BsonId]
@@ -26,6 +27,10 @@ public class BeautyTip
 
     [BsonElement("coverImage")]
     public string CoverImage { get; set; } = string.Empty;
+
+    /// <summary>Describes the cover photo for screen readers (falls back to the title).</summary>
+    [BsonElement("imageAlt")]
+    public string ImageAlt { get; set; } = string.Empty;
 
     [BsonElement("tags")]
     public List<string> Tags { get; set; } = new();

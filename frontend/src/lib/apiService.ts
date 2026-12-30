@@ -1,4 +1,4 @@
-import { api, uploadFile } from './api';
+import { api, uploadFile, mediaUrl } from './api';
 import type { StoredBooking, Offer, PaymentConfig } from './paymentUtils';
 import type { ServiceCategory, GalleryCategory, GalleryImage, BeforeAfterPair } from './galleryUtils';
 import type { BeautyTip } from './tipsUtils';
@@ -168,20 +168,27 @@ export const galleryApi = {
 };
 
 /* ── Beauty Tips ───────────────────────────────────────────────────────── */
+/** Public reads resolve uploaded cover paths (/uploads/…) to absolute URLs.
+ *  Admin reads (getAll) keep the raw stored path so it is saved back unchanged. */
+const withCover = (t: BeautyTip): BeautyTip => ({ ...t, coverImage: mediaUrl(t.coverImage) });
+
 export const beautyTipsApi = {
   getAll: () =>
     api.get<BeautyTip[]>('/api/beauty-tips'),
 
   getActive: () =>
-    api.get<BeautyTip[]>('/api/beauty-tips/active'),
+    api.get<BeautyTip[]>('/api/beauty-tips/active').then((l) => l.map(withCover)),
 
   getFeatured: (limit?: number) => {
     const q = limit !== undefined ? `?limit=${limit}` : '';
-    return api.get<BeautyTip[]>(`/api/beauty-tips/featured${q}`);
+    return api.get<BeautyTip[]>(`/api/beauty-tips/featured${q}`).then((l) => l.map(withCover));
   },
 
   getById: (tipId: string) =>
-    api.get<BeautyTip>(`/api/beauty-tips/${tipId}`),
+    api.get<BeautyTip>(`/api/beauty-tips/${tipId}`).then(withCover),
+
+  upload: (file: File, onProgress?: (pct: number) => void) =>
+    uploadFile('/api/beauty-tips/upload', file, onProgress),
 
   create: (tip: BeautyTip) =>
     api.post<BeautyTip>('/api/beauty-tips', tip),

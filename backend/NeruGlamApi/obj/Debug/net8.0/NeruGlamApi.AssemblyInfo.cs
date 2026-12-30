@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("NeruGlamApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ce09f8a1ce42eb7efac81bd4920dd5cee85033ca")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+35ab22667760fda6c696705569318fe3a1b19873")]
 [assembly: System.Reflection.AssemblyProductAttribute("NeruGlamApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("NeruGlamApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

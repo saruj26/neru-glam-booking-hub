@@ -544,8 +544,10 @@ const Booking = () => {
                       <FormField control={form.control} name="serviceCategory" render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Service Category</FormLabel>
-                          <Select onValueChange={v => { field.onChange(v); setServiceCategory(v); setServiceType(null); setPreSelectedPrice(null); form.setValue('serviceType', ''); }}
-                            defaultValue={field.value}>
+                          {/* Radix fires onValueChange when the value is set programmatically (URL pre-fill) —
+                              only a real change of category may clear the selected service type. */}
+                          <Select onValueChange={v => { if (!v || v === field.value) return; field.onChange(v); setServiceCategory(v); setServiceType(null); setPreSelectedName(null); setPreSelectedPrice(null); form.setValue('serviceType', ''); }}
+                            value={field.value ?? ''}>
                             <FormControl>
                               <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-rose/30">
                                 <SelectValue placeholder="Select category" />
@@ -570,8 +572,8 @@ const Booking = () => {
                         return (
                           <FormItem>
                             <FormLabel className="text-xs font-bold text-gray-500 uppercase tracking-wider">Service Type</FormLabel>
-                            <Select onValueChange={v => { field.onChange(v); setServiceType(v); if (v !== preSelectedName) setPreSelectedPrice(null); }}
-                              defaultValue={field.value} disabled={!serviceCategory}>
+                            <Select onValueChange={v => { if (!v || v === field.value) return; field.onChange(v); setServiceType(v); if (v !== preSelectedName) setPreSelectedPrice(null); }}
+                              value={field.value ?? ''} disabled={!serviceCategory}>
                               <FormControl>
                                 <SelectTrigger className="h-11 rounded-xl border-gray-200 focus:ring-neru-rose/30">
                                   <SelectValue placeholder={serviceCategory ? 'Select type' : 'First select a category'} />

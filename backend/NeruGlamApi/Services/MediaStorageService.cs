@@ -10,7 +10,8 @@ public class MediaStorageService
     public const string PublicPrefix = "/uploads/banners/";
     public const string ServicesPrefix = "/uploads/services/";
     public const string GalleryPrefix = "/uploads/gallery/";
-    private static readonly string[] Folders = { "banners", "services", "gallery" };
+    public const string TipsPrefix = "/uploads/tips/";
+    private static readonly string[] Folders = { "banners", "services", "gallery", "tips" };
     public const long MaxImageBytes = 5 * 1024 * 1024;   // 5 MB
     public const long MaxVideoBytes = 25 * 1024 * 1024;  // 25 MB
 

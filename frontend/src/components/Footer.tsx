@@ -51,11 +51,12 @@ const socials = [
   { icon: XIcon,         label: 'X',         href: '#', hover: 'hover:bg-gray-900'  },
 ];
 
-const Footer = () => (
+/** `hideCta` hides the booking strip on pages that already end with their own booking section. */
+const Footer = ({ hideCta = false }: { hideCta?: boolean } = {}) => (
   <footer className="bg-neru-darkGray text-white">
 
     {/* ── Appointment CTA strip ──────────────────────────────── */}
-    <div style={{ background: 'linear-gradient(135deg,#9D174D,#C2185B,#F43F5E)' }}>
+    {!hideCta && <div style={{ background: 'linear-gradient(135deg,#9D174D,#C2185B,#F43F5E)' }}>
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -75,7 +76,7 @@ const Footer = () => (
           </Link>
         </div>
       </div>
-    </div>
+    </div>}
 
     {/* ── Main grid ──────────────────────────────────────────── */}
     <div className="container mx-auto px-4 pt-14 pb-10">

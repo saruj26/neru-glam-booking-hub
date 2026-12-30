@@ -360,6 +360,7 @@ function BannerFormDialog({
                 <option value="home">Homepage carousel</option>
                 <option value="services">Services page hero</option>
                 <option value="gallery">Gallery page hero</option>
+                <option value="tips">Beauty Tips page hero</option>
               </select>
             </Field>
             <div className="grid sm:grid-cols-3 gap-4">
@@ -417,7 +418,7 @@ export default function AdminHeroBanners() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
-  const [placement, setPlacement] = useState<'all' | 'home' | 'services' | 'gallery'>('all');
+  const [placement, setPlacement] = useState<'all' | 'home' | 'services' | 'gallery' | 'tips'>('all');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<HeroBanner | null>(null);
   const [preview, setPreview] = useState<HeroBanner | null>(null);
@@ -529,6 +530,7 @@ export default function AdminHeroBanners() {
             <option value="home">Homepage</option>
             <option value="services">Services page</option>
             <option value="gallery">Gallery page</option>
+            <option value="tips">Beauty Tips page</option>
           </select>
           <select className={`${inputCls} sm:w-48`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
             <option value="all">All banners</option>
@@ -590,7 +592,7 @@ export default function AdminHeroBanners() {
                               {b.mediaType === 'video' && <Film size={12} className="absolute bottom-1 right-1 text-white drop-shadow" />}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#29212A] truncate">{b.name}{b.placement && b.placement !== 'home' && <span className="ml-1.5 align-middle text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C]">{b.placement === 'services' ? 'Services page' : 'Gallery page'}</span>}</p>
+                              <p className="font-semibold text-[#29212A] truncate">{b.name}{b.placement && b.placement !== 'home' && <span className="ml-1.5 align-middle text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C]">{b.placement === 'services' ? 'Services page' : b.placement === 'tips' ? 'Beauty Tips page' : 'Gallery page'}</span>}</p>
                               <p className="text-xs text-gray-500 truncate max-w-[260px]">{b.heading} {b.highlightedHeading}</p>
                             </div>
                           </div>
