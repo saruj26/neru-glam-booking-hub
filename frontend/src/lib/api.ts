@@ -48,6 +48,27 @@ async function request<T>(
   return text ? JSON.parse(text) : ({} as T);
 }
 
+/** Multipart upload with progress. Resolves with the stored file path from `{ url }`. */
+export function uploadFile(path: string, file: File, onProgress?: (pct: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE_URL}${path}`);
+    const token = getToken();
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+    xhr.onload = () => {
+      let body: { url?: string; message?: string } = {};
+      try { body = JSON.parse(xhr.responseText); } catch { /* non-JSON error body */ }
+      if (xhr.status >= 200 && xhr.status < 300 && body.url) resolve(body.url);
+      else reject(new Error(body.message || (xhr.status === 401 ? 'Your admin session has expired.' : `Upload failed (${xhr.status}).`)));
+    };
+    xhr.onerror = () => reject(new Error('Network error while uploading.'));
+    const fd = new FormData();
+    fd.append('file', file);
+    xhr.send(fd);
+  });
+}
+
 export const api = {
   get:    <T>(path: string)              => request<T>('GET',    path),
   post:   <T>(path: string, body: unknown) => request<T>('POST',   path, body),

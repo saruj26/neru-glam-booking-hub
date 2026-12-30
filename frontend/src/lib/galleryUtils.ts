@@ -37,6 +37,15 @@ export interface GalleryImage {
   active: boolean;
   order: number;
   createdAt: string;
+  /* admin-managed extras (optional for older records) */
+  imageAlt?: string;
+  focalPoint?: string;          // CSS object-position, e.g. "center" or "50% 30%"
+  relatedServiceId?: string;    // serviceId → enables "Book This Look"
+  customerName?: string;        // only returned publicly when customerConsent is true
+  customerConsent?: boolean;
+  styleInspiration?: boolean;   // sample/AI/stock image, not the salon's own client work
+  showInSocial?: boolean;       // shown in the Instagram / inspiration strip
+  updatedAt?: string;
 }
 
 export interface BeforeAfterPair {
@@ -50,6 +59,10 @@ export interface BeforeAfterPair {
   active: boolean;
   featured: boolean;
   createdAt: string;
+  customerConsent?: boolean;    // required before a pair is shown publicly
+  relatedServiceId?: string;
+  order?: number;
+  styleInspiration?: boolean;   // illustrative example, not a client — labelled publicly
 }
 
 /* ── Keys (localStorage fallback) ────────────────────────────────────── */

@@ -12,16 +12,58 @@ import {
   newId,
 } from '@/lib/galleryUtils';
 import { galleryApi } from '@/lib/apiService';
+import { servicesApi, checkImage, type SalonService } from '@/lib/services';
+import { mediaUrl } from '@/lib/api';
 
 /* ═══ shared ════════════════════════════════════════════════════════ */
 function ImgPreview({ url }: { url: string }) {
   if (!url) return null;
   return (
-    <div className="mt-2 h-20 rounded-xl overflow-hidden border border-gray-100">
-      <img src={url} alt="" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />
+    <div className="mt-2 h-24 rounded-xl overflow-hidden border border-gray-100">
+      <img src={mediaUrl(url)} alt="" className="w-full h-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />
     </div>
   );
 }
+
+/** Upload button + URL field + preview for one image. */
+function UploadField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [pct, setPct] = useState<number | null>(null);
+  const pick = async (file?: File) => {
+    if (!file) return;
+    const problem = checkImage(file);
+    if (problem) { toast({ title: problem, variant: 'destructive' }); return; }
+    setPct(0);
+    try { onChange(await galleryApi.upload(file, setPct)); }
+    catch (e) { toast({ title: e instanceof Error ? e.message : 'Upload failed', variant: 'destructive' }); }
+    finally { setPct(null); if (ref.current) ref.current.value = ''; }
+  };
+  return (
+    <div>
+      <label className="block text-xs font-bold text-gray-700 mb-1.5">{label}</label>
+      <div className="flex gap-2">
+        <input value={value} onChange={e => onChange(e.target.value)} placeholder="Upload a photo, or paste an https:// link"
+          className="flex-1 min-w-0 h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-100" />
+        <button type="button" onClick={() => ref.current?.click()} disabled={pct !== null}
+          className="h-9 px-3 rounded-xl text-xs font-bold text-pink-700 bg-pink-50 hover:bg-pink-100 disabled:opacity-60 whitespace-nowrap">
+          {pct !== null ? `${pct}%` : value ? 'Replace' : 'Upload'}
+        </button>
+      </div>
+      <p className="text-[10px] text-gray-400 mt-1">JPG, PNG or WebP · max 5 MB</p>
+      <ImgPreview url={value} />
+      <input ref={ref} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={e => pick(e.target.files?.[0])} />
+    </div>
+  );
+}
+
+/** Active services for the "related service" pickers. */
+function useServices() {
+  const [list, setList] = useState<SalonService[]>([]);
+  useEffect(() => { servicesApi.list(true).then(setList).catch(() => {}); }, []);
+  return list;
+}
+
+const catKey = (c: GalleryCategory) => c.categoryId || c.id;
 
 function FInput({ label, value, onChange, placeholder, type = 'text', hint }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; hint?: string;
@@ -53,22 +95,32 @@ function ImageDialog({ initial, categories, onSave, onClose }: {
   onClose: () => void;
 }) {
   const isEdit = !!initial?.id;
-  const [form, setForm] = useState<Omit<GalleryImage, 'id' | 'createdAt'>>({
+  const services = useServices();
+  const [form, setForm] = useState({
     title: initial?.title ?? '',
     description: initial?.description ?? '',
     imageUrl: initial?.imageUrl ?? '',
-    galleryCategoryId: initial?.galleryCategoryId ?? (categories[0]?.id ?? ''),
+    imageAlt: initial?.imageAlt ?? '',
+    focalPoint: initial?.focalPoint ?? 'center',
+    galleryCategoryId: initial?.galleryCategoryId ?? (categories[0] ? catKey(categories[0]) : ''),
+    relatedServiceId: initial?.relatedServiceId ?? '',
+    customerName: initial?.customerName ?? '',
+    customerConsent: initial?.customerConsent ?? false,
+    styleInspiration: initial?.styleInspiration ?? false,
+    showInSocial: initial?.showInSocial ?? false,
     featured: initial?.featured ?? false,
     tag: initial?.tag ?? 'none',
     active: initial?.active ?? true,
     order: initial?.order ?? 0,
   });
   const p = (k: string) => (v: string | boolean | number) => setForm(f => ({ ...f, [k]: v }));
+  const field = 'w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-pink-400 bg-white';
 
   const submit = () => {
-    if (!form.imageUrl.trim()) { toast({ title: 'Image URL is required', variant: 'destructive' }); return; }
+    if (!form.imageUrl.trim()) { toast({ title: 'Please upload an image', variant: 'destructive' }); return; }
     if (!form.title.trim()) { toast({ title: 'Title is required', variant: 'destructive' }); return; }
     onSave({
+      ...(initial ?? {}),
       ...form,
       id: initial?.id ?? newId('gi'),
       createdAt: initial?.createdAt ?? new Date().toISOString(),
@@ -77,67 +129,94 @@ function ImageDialog({ initial, categories, onSave, onClose }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
               <Image size={16} className="text-white" />
             </div>
             <h2 className="font-bold text-gray-900">{isEdit ? 'Edit Image' : 'Add Image'}</h2>
           </div>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 text-gray-400"><X size={16} /></button>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 text-gray-400" aria-label="Close"><X size={16} /></button>
         </div>
 
         <div className="overflow-y-auto p-5 space-y-4 flex-1">
-          <FInput label="Title *" value={form.title} onChange={p('title')} placeholder="e.g. Classic Bridal Elegance" />
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">Image URL *</label>
-            <input value={form.imageUrl} onChange={e => p('imageUrl')(e.target.value)} placeholder="https://…/image.jpg"
-              className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
-            <ImgPreview url={form.imageUrl} />
+          <FInput label="Title *" value={form.title} onChange={p('title')} placeholder="e.g. Traditional Tamil Bridal Look" />
+          <UploadField label="Image *" value={form.imageUrl} onChange={p('imageUrl')} />
+          <div className="grid grid-cols-2 gap-3">
+            <FInput label="Alt text" value={form.imageAlt} onChange={p('imageAlt')} placeholder="Describe the photo" />
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">Focal point</label>
+              <select value={form.focalPoint} onChange={e => p('focalPoint')(e.target.value)} className={field}>
+                <option value="center">Centre</option>
+                <option value="50% 25%">Face near top</option>
+                <option value="top">Top edge</option>
+                <option value="50% 75%">Lower half</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+                {!['center', '50% 25%', 'top', '50% 75%', 'left', 'right'].includes(form.focalPoint) && <option value={form.focalPoint}>Custom ({form.focalPoint})</option>}
+              </select>
+              <p className="text-[10px] text-gray-400 mt-1">Keeps faces visible when cropped to 4:3.</p>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">Description</label>
-            <textarea value={form.description} onChange={e => p('description')(e.target.value)} rows={2} placeholder="Short description…"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm resize-none focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
+            <textarea value={form.description} onChange={e => p('description')(e.target.value)} rows={2} maxLength={500} placeholder="Shown in the image preview"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm resize-none focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-100" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">Gallery Category</label>
-              <select value={form.galleryCategoryId} onChange={e => p('galleryCategoryId')(e.target.value)}
-                className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-purple-400 bg-white">
-                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <select value={form.galleryCategoryId} onChange={e => p('galleryCategoryId')(e.target.value)} className={field}>
+                {categories.map(c => <option key={catKey(c)} value={catKey(c)}>{c.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-gray-700 mb-1.5">Tag</label>
-              <select value={form.tag} onChange={e => p('tag')(e.target.value)}
-                className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-purple-400 bg-white">
-                {TAG_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">Related service</label>
+              <select value={form.relatedServiceId} onChange={e => p('relatedServiceId')(e.target.value)} className={field}>
+                <option value="">None</option>
+                {services.map(s => <option key={s.serviceId} value={s.serviceId}>{s.title}</option>)}
               </select>
+              <p className="text-[10px] text-gray-400 mt-1">Adds a “Book This Look” button.</p>
             </div>
+          </div>
+          <div className="rounded-xl border border-gray-100 p-3 space-y-2">
+            <FInput label="Client name (optional)" value={form.customerName} onChange={p('customerName')} placeholder="Only shown with permission" />
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={form.customerConsent} onChange={e => p('customerConsent')(e.target.checked)} /> Client gave permission to publish this photo and their name
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={form.styleInspiration} onChange={e => p('styleInspiration')(e.target.checked)} /> Style inspiration (sample, stock or AI image — not our client's work)
+            </label>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">Tag</label>
+              <select value={form.tag} onChange={e => p('tag')(e.target.value)} className={field}>
+                {TAG_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+            <div>
               <label className="block text-xs font-bold text-gray-700 mb-1.5">Display Order</label>
-              <input type="number" value={form.order} min={0}
-                onChange={e => p('order')(Number(e.target.value))}
-                className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm text-center font-bold focus:outline-none focus:border-purple-400" />
+              <input type="number" value={form.order} min={0} onChange={e => p('order')(Number(e.target.value))} className={`${field} text-center font-bold`} />
             </div>
-            <div className="flex flex-col gap-2 pt-5">
-              <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
-                <input type="checkbox" checked={form.active} onChange={e => p('active')(e.target.checked)} /> Active
-              </label>
-              <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
-                <input type="checkbox" checked={form.featured} onChange={e => p('featured')(e.target.checked)} /> Featured
-              </label>
-            </div>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={form.active} onChange={e => p('active')(e.target.checked)} /> Published (visible)
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={form.featured} onChange={e => p('featured')(e.target.checked)} /> Featured
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={form.showInSocial} onChange={e => p('showInSocial')(e.target.checked)} /> Show in Instagram strip
+            </label>
           </div>
         </div>
 
         <div className="px-5 pb-5 flex gap-3 border-t border-gray-100 pt-4">
           <button onClick={submit} className="flex-1 h-10 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2"
-            style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+            style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
             <Save size={14} /> {isEdit ? 'Save Changes' : 'Add Image'}
           </button>
           <button onClick={onClose} className="px-4 h-10 rounded-xl border-2 border-gray-200 text-gray-500 font-semibold text-sm">Cancel</button>
@@ -158,7 +237,8 @@ function ImageCard({ img, catName, onEdit, onDelete, onToggleActive, onToggleFea
   return (
     <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-all ${!img.active ? 'opacity-55' : ''}`}>
       <div className="relative h-40">
-        <img src={img.imageUrl} alt={img.title} className="w-full h-full object-cover"
+        <img src={mediaUrl(img.imageUrl)} alt={img.title} className="w-full h-full object-cover"
+          style={{ objectPosition: img.focalPoint || 'center' }}
           onError={e => { e.currentTarget.style.display = 'none'; }} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
         {img.tag !== 'none' && (
@@ -221,11 +301,11 @@ function GalleryImagesTab({ galCats }: { galCats: GalleryCategory[] }) {
     if (exists) {
       galleryApi.updateImage(img.imageId ?? img.id, img)
         .then(i => { setImages(prev => prev.map(x => x.id === img.id ? i : x)); toast({ title: 'Image updated ✓' }); })
-        .catch(() => toast({ title: 'Update failed', variant: 'destructive' }));
+        .catch((e) => toast({ title: 'Update failed', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }));
     } else {
-      galleryApi.createImage({ ...img, order: images.length + 1 })
+      galleryApi.createImage({ ...img, order: img.order || images.length + 1 })
         .then(i => { setImages(prev => [...prev, i]); toast({ title: 'Image added ✓' }); })
-        .catch(() => toast({ title: 'Create failed', variant: 'destructive' }));
+        .catch((e) => toast({ title: 'Create failed', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }));
     }
     setDialog({ open: false, data: null });
   };
@@ -253,13 +333,14 @@ function GalleryImagesTab({ galCats }: { galCats: GalleryCategory[] }) {
     const swap = dir === 'up' ? idx - 1 : idx + 1;
     [sorted[idx], sorted[swap]] = [sorted[swap], sorted[idx]];
     const reordered = sorted.map((i, n) => ({ ...i, order: n + 1 }));
-    galleryApi.bulkUpdateImages(reordered).then(() => setImages(reordered)).catch(() => {});
+    galleryApi.reorderImages(reordered.map(i => i.imageId ?? i.id)).then(() => setImages(reordered))
+      .catch(() => toast({ title: 'Could not save order', variant: 'destructive' }));
   };
 
-  const catName = (id: string) => galCats.find(c => c.id === id)?.name ?? 'Uncategorized';
+  const catName = (id: string) => galCats.find(c => c.categoryId === id || c.id === id)?.name ?? 'Uncategorized';
 
   const filtered = images
-    .filter(i => filter === 'all' || i.galleryCategoryId === filter)
+    .filter(i => filter === 'all' || i.galleryCategoryId === filter || galCats.find(c => c.id === filter)?.categoryId === i.galleryCategoryId)
     .filter(i => i.title.toLowerCase().includes(search.toLowerCase()));
 
   return (
@@ -335,48 +416,64 @@ function BADialog({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const isEdit = !!initial?.id;
+  const services = useServices();
   const [form, setForm] = useState({
     title: initial?.title ?? '', description: initial?.description ?? '',
     beforeImage: initial?.beforeImage ?? '', afterImage: initial?.afterImage ?? '',
-    serviceType: initial?.serviceType ?? '', active: initial?.active ?? true, featured: initial?.featured ?? false,
+    serviceType: initial?.serviceType ?? '', relatedServiceId: initial?.relatedServiceId ?? '',
+    customerConsent: initial?.customerConsent ?? false, styleInspiration: initial?.styleInspiration ?? false,
+    active: initial?.active ?? true, featured: initial?.featured ?? false, order: initial?.order ?? 0,
   });
   const p = (k: string) => (v: string | boolean) => setForm(f => ({ ...f, [k]: v }));
 
   const submit = () => {
-    if (!form.beforeImage || !form.afterImage) { toast({ title: 'Both before and after images are required', variant: 'destructive' }); return; }
-    onSave({ ...form, id: initial?.id ?? newId('ba'), createdAt: initial?.createdAt ?? new Date().toISOString() } as BeforeAfterPair);
+    if (!form.title.trim()) { toast({ title: 'Title is required', variant: 'destructive' }); return; }
+    if (!form.beforeImage || !form.afterImage) { toast({ title: 'Both before and after photos are required', variant: 'destructive' }); return; }
+    onSave({ ...(initial ?? {}), ...form, id: initial?.id ?? newId('ba'), createdAt: initial?.createdAt ?? new Date().toISOString() } as BeforeAfterPair);
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <h2 className="font-bold text-gray-900">{isEdit ? 'Edit' : 'Add'} Before & After</h2>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 text-gray-400"><X size={16} /></button>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100 text-gray-400" aria-label="Close"><X size={16} /></button>
         </div>
         <div className="overflow-y-auto p-5 space-y-4 flex-1">
+          <p className="text-xs rounded-xl bg-amber-50 text-amber-800 px-3 py-2">
+            Use two photos of the <b>same client</b>, taken from a similar angle. Pairs only appear on the website when the client has given permission.
+          </p>
           <FInput label="Title *" value={form.title} onChange={p('title')} placeholder="e.g. Bridal Transformation" />
-          <FInput label="Service Type" value={form.serviceType} onChange={p('serviceType')} placeholder="e.g. Bridal Makeup" />
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">Before Image URL *</label>
-            <input value={form.beforeImage} onChange={e => p('beforeImage')(e.target.value)} placeholder="https://…/before.jpg"
-              className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
-            <ImgPreview url={form.beforeImage} />
+          <div className="grid grid-cols-2 gap-3">
+            <FInput label="Service label" value={form.serviceType} onChange={p('serviceType')} placeholder="e.g. Bridal Makeup" />
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1.5">Related service</label>
+              <select value={form.relatedServiceId} onChange={e => p('relatedServiceId')(e.target.value)}
+                className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-pink-400 bg-white">
+                <option value="">None</option>
+                {services.map(s => <option key={s.serviceId} value={s.serviceId}>{s.title}</option>)}
+              </select>
+            </div>
           </div>
-          <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1.5">After Image URL *</label>
-            <input value={form.afterImage} onChange={e => p('afterImage')(e.target.value)} placeholder="https://…/after.jpg"
-              className="w-full h-9 rounded-xl border border-gray-200 px-3 text-sm focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
-            <ImgPreview url={form.afterImage} />
+          <div className="grid sm:grid-cols-2 gap-3">
+            <UploadField label="Before photo *" value={form.beforeImage} onChange={p('beforeImage')} />
+            <UploadField label="After photo *" value={form.afterImage} onChange={p('afterImage')} />
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-700 mb-1.5">Description</label>
             <textarea value={form.description} onChange={e => p('description')(e.target.value)} rows={2}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm resize-none focus:outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100" />
+              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm resize-none focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-100" />
           </div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+            <input type="checkbox" checked={form.customerConsent} onChange={e => p('customerConsent')(e.target.checked)} /> The client gave permission to publish these photos
+          </label>
+          <label className="flex items-start gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+            <input type="checkbox" className="mt-0.5" checked={form.styleInspiration} onChange={e => p('styleInspiration')(e.target.checked)} />
+            <span>Illustrative example (model or generated photos, not a client)<span className="block font-normal text-gray-500">Shown on the website with an "Illustrative example" label. Untick for real client results.</span></span>
+          </label>
           <div className="flex gap-4">
             <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
-              <input type="checkbox" checked={form.active} onChange={e => p('active')(e.target.checked)} /> Active
+              <input type="checkbox" checked={form.active} onChange={e => p('active')(e.target.checked)} /> Published
             </label>
             <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
               <input type="checkbox" checked={form.featured} onChange={e => p('featured')(e.target.checked)} /> Featured
@@ -385,7 +482,7 @@ function BADialog({ initial, onSave, onClose }: {
         </div>
         <div className="px-5 pb-5 flex gap-3 border-t border-gray-100 pt-4">
           <button onClick={submit} className="flex-1 h-10 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2"
-            style={{ background: 'linear-gradient(135deg,#7C3AED,#8B5CF6)' }}>
+            style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
             <Save size={14} /> {isEdit ? 'Save' : 'Add Pair'}
           </button>
           <button onClick={onClose} className="px-4 h-10 rounded-xl border-2 border-gray-200 text-gray-500 font-semibold text-sm">Cancel</button>
@@ -434,11 +531,11 @@ function BeforeAfterTab() {
             <div key={pair.id} className={`bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden ${!pair.active ? 'opacity-55' : ''}`}>
               <div className="grid grid-cols-2 h-44">
                 <div className="relative overflow-hidden">
-                  {pair.beforeImage ? <img src={pair.beforeImage} alt="Before" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gray-100 flex items-center justify-center text-xs text-gray-400">Before</div>}
+                  {pair.beforeImage ? <img src={mediaUrl(pair.beforeImage)} alt="Before" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gray-100 flex items-center justify-center text-xs text-gray-400">Before</div>}
                   <span className="absolute top-2 left-2 bg-gray-800/70 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-sm">BEFORE</span>
                 </div>
                 <div className="relative overflow-hidden">
-                  {pair.afterImage ? <img src={pair.afterImage} alt="After" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gray-100 flex items-center justify-center text-xs text-gray-400">After</div>}
+                  {pair.afterImage ? <img src={mediaUrl(pair.afterImage)} alt="After" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gray-100 flex items-center justify-center text-xs text-gray-400">After</div>}
                   <span className="absolute top-2 right-2 bg-purple-600/90 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-sm">AFTER</span>
                 </div>
               </div>
@@ -447,6 +544,9 @@ function BeforeAfterTab() {
                   <div>
                     <p className="font-bold text-gray-900 text-sm">{pair.title}</p>
                     {pair.serviceType && <p className="text-[11px] text-purple-500 mt-0.5">{pair.serviceType}</p>}
+                    {pair.styleInspiration
+                      ? <p className="text-[10px] font-semibold text-pink-700 mt-1">Illustrative example: shown with a label</p>
+                      : !pair.customerConsent && <p className="text-[10px] font-semibold text-amber-700 mt-1">No client permission: hidden from the website</p>}
                     {pair.description && <p className="text-xs text-gray-500 mt-1">{pair.description}</p>}
                   </div>
                   <div className="flex gap-1.5 ml-2">

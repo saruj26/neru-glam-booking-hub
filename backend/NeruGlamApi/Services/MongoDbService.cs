@@ -34,6 +34,10 @@ public class MongoDbService
     public IMongoCollection<GalleryImage> GalleryImages =>
         _db.GetCollection<GalleryImage>("galleryImages");
 
+    /// <summary>Records one-time seed steps so they never re-run after an admin edits or deletes the data.</summary>
+    public IMongoCollection<MongoDB.Bson.BsonDocument> SeedMarkers =>
+        _db.GetCollection<MongoDB.Bson.BsonDocument>("seedMarkers");
+
     public IMongoCollection<BeforeAfterPair> BeforeAfterPairs =>
         _db.GetCollection<BeforeAfterPair>("beforeAfterPairs");
 
@@ -54,6 +58,9 @@ public class MongoDbService
 
     public IMongoCollection<ServicePackage> ServicePackages =>
         _db.GetCollection<ServicePackage>("servicePackages");
+
+    public IMongoCollection<SiteSettings> SiteSettings =>
+        _db.GetCollection<SiteSettings>("siteSettings");
 
     private void EnsureIndexes()
     {

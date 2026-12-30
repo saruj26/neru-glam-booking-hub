@@ -3,6 +3,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace NeruGlamApi.Models;
 
+[BsonIgnoreExtraElements]
 public class GalleryCategory
 {
     [BsonId]
@@ -31,6 +32,7 @@ public class GalleryCategory
     public int Order { get; set; }
 }
 
+[BsonIgnoreExtraElements]
 public class GalleryImage
 {
     [BsonId]
@@ -64,10 +66,32 @@ public class GalleryImage
     [BsonElement("order")]
     public int Order { get; set; }
 
+    /// <summary>Alt text for screen readers / SEO. Falls back to the title.</summary>
+    [BsonElement("imageAlt")] public string ImageAlt { get; set; } = string.Empty;
+
+    /// <summary>CSS object-position used when cropping to 4:3 (e.g. "center", "top", "50% 30%").</summary>
+    [BsonElement("focalPoint")] public string FocalPoint { get; set; } = "center";
+
+    /// <summary>serviceId of a Service, enables "Book This Look".</summary>
+    [BsonElement("relatedServiceId")] public string RelatedServiceId { get; set; } = string.Empty;
+
+    /// <summary>Optional client name; only shown publicly when CustomerConsent is true.</summary>
+    [BsonElement("customerName")] public string CustomerName { get; set; } = string.Empty;
+    [BsonElement("customerConsent")] public bool CustomerConsent { get; set; }
+
+    /// <summary>Sample / AI / stock imagery shown as style ideas, not as the salon's own client work.</summary>
+    [BsonElement("styleInspiration")] public bool StyleInspiration { get; set; }
+
+    /// <summary>Admin-selected for the social / inspiration strip.</summary>
+    [BsonElement("showInSocial")] public bool ShowInSocial { get; set; }
+
+    [BsonElement("updatedAt")] public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
     [BsonElement("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 
+[BsonIgnoreExtraElements]
 public class BeforeAfterPair
 {
     [BsonId]
@@ -97,6 +121,17 @@ public class BeforeAfterPair
 
     [BsonElement("featured")]
     public bool Featured { get; set; } = false;
+
+    /// <summary>The client gave permission to publish these photos. Required for public display.</summary>
+    [BsonElement("customerConsent")] public bool CustomerConsent { get; set; }
+    [BsonElement("relatedServiceId")] public string RelatedServiceId { get; set; } = string.Empty;
+    [BsonElement("order")] public int Order { get; set; }
+
+    /// <summary>
+    /// Illustrative example (styled or generated imagery), not a real client.
+    /// May be shown without client consent, but is always labelled as an example.
+    /// </summary>
+    [BsonElement("styleInspiration")] public bool StyleInspiration { get; set; }
 
     [BsonElement("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

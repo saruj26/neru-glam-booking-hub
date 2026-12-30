@@ -108,7 +108,7 @@ function ServicesHero({ onExplore }: { onExplore: () => void }) {
         <>
           <SafeImage src={mobileImg} alt={b?.imageAlt || ''} {...({ fetchpriority: "high" } as Record<string, string>)} className="md:hidden w-full h-[190px] object-cover object-[70%_30%]" />
           <div className="np-svc-hero-media hidden md:block absolute inset-y-0 right-0 w-[58%] lg:w-[54%]">
-            <SafeImage src={img} alt={b?.imageAlt || ''} {...({ fetchpriority: "high" } as Record<string, string>)} className="w-full h-full object-cover object-[60%_28%]" />
+            <SafeImage src={img} alt={b?.imageAlt || ''} {...({ fetchpriority: "high" } as Record<string, string>)} className="w-full h-full object-cover object-[62%_8%]" />
           </div>
         </>
       )}
@@ -400,7 +400,7 @@ const Services = () => {
         {/* ── Before & After (genuine pairs from Admin → Gallery) ─── */}
         <section className="py-8 md:py-10" aria-labelledby="ba-title">
           <Wrap>
-            <SectionHead id="ba-title" badge="Results" title="Before & After" sub={pairs.length ? 'Drag the handle to compare real client transformations.' : undefined} />
+            <SectionHead id="ba-title" badge="Results" title="Before & After" sub={pairs.length ? (pairs.every((x) => x.styleInspiration) ? 'Drag the handle to compare. These are illustrative examples of our styling, not client photos.' : pairs.some((x) => x.styleInspiration) ? 'Drag the handle to compare. Pairs marked "Illustrative example" are not client photos.' : 'Drag the handle to compare real client transformations.') : undefined} />
             {pairs.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
                 {pairs.map((p) => (
@@ -409,6 +409,9 @@ const Services = () => {
                     <figcaption className="px-4 py-3">
                       <p className="text-[15px] font-semibold text-[#29212A]">{p.title}</p>
                       {p.serviceType && <p className="text-xs text-[#6B7280]">{p.serviceType}</p>}
+                      {p.styleInspiration && (
+                        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-[#FFF0F5] border border-[#F3DCE5] px-2 py-0.5 text-[10px] font-semibold text-[#BE185D]">Illustrative example</span>
+                      )}
                     </figcaption>
                   </figure>
                 ))}

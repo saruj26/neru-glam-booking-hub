@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { siteSettingsApi } from '@/lib/apiService';
 import { toast } from '@/components/ui/use-toast';
 import {
   Store, Calendar, CreditCard, Tag, Layers, Image,
@@ -569,10 +570,24 @@ function SocialMediaSettings() {
   const [form, setForm] = useState({ facebook: d.facebook ?? '', instagram: d.instagram ?? '', tiktok: d.tiktok ?? '', youtube: d.youtube ?? '', whatsapp: d.whatsapp ?? '' });
   const [saved, setSaved] = useState(false);
   const p = (k: string) => (v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  /* The backend is the source of truth (the public Gallery reads it). */
+  useEffect(() => {
+    siteSettingsApi.get()
+      .then(s => setForm({ facebook: s.facebook, instagram: s.instagram, tiktok: s.tiktok, youtube: s.youtube, whatsapp: s.whatsapp }))
+      .catch(() => {});
+  }, []);
+
   const save = () => {
-    localStorage.setItem('neru-social-settings', JSON.stringify(form));
-    setSaved(true); setTimeout(() => setSaved(false), 2500);
-    toast({ title: 'Social media links saved ✓' });
+    siteSettingsApi.update(form)
+      .then(s => {
+        const next = { facebook: s.facebook, instagram: s.instagram, tiktok: s.tiktok, youtube: s.youtube, whatsapp: s.whatsapp };
+        setForm(next);
+        localStorage.setItem('neru-social-settings', JSON.stringify(next));
+        setSaved(true); setTimeout(() => setSaved(false), 2500);
+        toast({ title: 'Social media links saved ✓', description: 'They are now live on the website.' });
+      })
+      .catch(e => toast({ title: 'Could not save links', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }));
   };
 
   const links = [

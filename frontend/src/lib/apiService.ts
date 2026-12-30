@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, uploadFile } from './api';
 import type { StoredBooking, Offer, PaymentConfig } from './paymentUtils';
 import type { ServiceCategory, GalleryCategory, GalleryImage, BeforeAfterPair } from './galleryUtils';
 import type { BeautyTip } from './tipsUtils';
@@ -141,6 +141,14 @@ export const galleryApi = {
   bulkUpdateImages: (images: GalleryImage[]) =>
     api.put<{ message: string }>('/api/gallery/images/bulk', images),
 
+  /** Save display order by imageId (does not rewrite the records). */
+  reorderImages: (imageIds: string[]) =>
+    api.put<{ message: string }>('/api/gallery/images/reorder', imageIds),
+
+  /** Upload a gallery / before-after photo (JPG, PNG, WebP ≤ 5 MB). */
+  upload: (file: File, onProgress?: (pct: number) => void) =>
+    uploadFile('/api/gallery/upload', file, onProgress),
+
   getBeforeAfter: (active?: boolean) => {
     const q = active !== undefined ? `?active=${active}` : '';
     return api.get<BeforeAfterPair[]>(`/api/gallery/before-after${q}`);
@@ -218,4 +226,14 @@ export const reviewsApi = {
 
   delete: (reviewId: string) =>
     api.delete<{ message: string }>(`/api/reviews/${reviewId}`),
+};
+
+/* ── Site settings (public social links) ───────────────────────────────── */
+export interface SiteSettings {
+  instagram: string; facebook: string; tiktok: string; youtube: string; whatsapp: string;
+}
+
+export const siteSettingsApi = {
+  get: () => api.get<SiteSettings>('/api/site-settings'),
+  update: (s: SiteSettings) => api.put<SiteSettings>('/api/site-settings', s),
 };

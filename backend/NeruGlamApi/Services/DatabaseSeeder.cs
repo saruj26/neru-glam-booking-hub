@@ -27,6 +27,9 @@ public static class DatabaseSeeder
         await SeedServicesAsync(db);
         await SeedServicePackagesAsync(db);
         if (servicesFirstRun) await RetireStockBeforeAfterAsync(db);
+        await SeedGalleryHeroAsync(db);
+        await RepairGalleryImagesAsync(db);
+        await SeedExampleBeforeAfterAsync(db);
 
         Console.WriteLine("[NeruGlam] Database seeding complete → NeruGlamDB is ready.");
     }
@@ -359,8 +362,9 @@ public static class DatabaseSeeder
             Heading = "Beauty for",
             HighlightedHeading = "Every Occasion",
             Description = "Birthdays, ceremonies, weddings and receptions — professional makeup and hair, styled for you.",
-            ImageAlt = "Smiling woman in an embroidered saree beside a lit makeup mirror with brushes and cosmetics",
-            DesktopImage = "/uploads/banners/seed-makeup-studio.webp",
+            ImageAlt = "Smiling bride in a maroon silk saree with jasmine flowers and gold jewellery at a salon vanity",
+            DesktopImage = "/uploads/banners/seed-services-hero.webp",
+            MobileImage = "/uploads/banners/seed-services-hero-m.webp",
             PrimaryButtonLabel = "Explore Services",
             PrimaryButtonUrl = "/services#services-list",
             ShowSecondaryButton = false,
@@ -460,5 +464,105 @@ public static class DatabaseSeeder
         var r = await db.BeforeAfterPairs.UpdateManyAsync(stock, Builders<BeforeAfterPair>.Update.Set(p => p.Active, false));
         if (r.ModifiedCount > 0)
             Console.WriteLine($"[NeruGlam] Deactivated {r.ModifiedCount} stock-photo before/after pairs (not genuine transformations).");
+    }
+
+    /* ── Illustrative before & after examples ─────────────────────────────
+     * Same-model, same-angle styled pairs supplied by the salon. They are
+     * NOT client results, so they are flagged StyleInspiration and the site
+     * labels them "Illustrative example". Runs once (seed marker), so an
+     * admin who edits or deletes them is never overridden.                 */
+    private static async Task SeedExampleBeforeAfterAsync(MongoDbService db)
+    {
+        const string marker = "example-before-after-v1";
+        var mf = Builders<MongoDB.Bson.BsonDocument>.Filter.Eq("_id", marker);
+        if (await db.SeedMarkers.Find(mf).AnyAsync()) return;
+
+        const string dir = "/uploads/gallery/";
+        var now = DateTime.UtcNow;
+        BeforeAfterPair Pair(int n, string title, string desc, string label, string serviceId) => new()
+        {
+            PairId = $"ba-ex-{n}", Title = title, Description = desc,
+            BeforeImage = $"{dir}seed-ba-{n}-before.webp", AfterImage = $"{dir}seed-ba-{n}-after.webp",
+            ServiceType = label, RelatedServiceId = serviceId,
+            Active = true, Featured = n == 3, StyleInspiration = true, CustomerConsent = false,
+            Order = n, CreatedAt = now,
+        };
+        await db.BeforeAfterPairs.InsertManyAsync(new[]
+        {
+            Pair(1, "Soft Pink Party Glam", "Soft pink eyes, glowing skin and a loose side braid with fresh flowers.", "Party Makeup", "birthday-premium"),
+            Pair(2, "Elegant Reception Look", "Defined eyes, rosy lips and a textured updo finished with jasmine.", "Reception Makeup", "reception-classic"),
+            Pair(3, "Traditional Bridal Glam", "Full bridal makeup with a jasmine bun, maang tikka and temple jewellery.", "Bridal Makeup", "wedding-traditional"),
+        });
+        await db.SeedMarkers.InsertOneAsync(new MongoDB.Bson.BsonDocument { { "_id", marker }, { "at", now } });
+        Console.WriteLine("[Seed] example before/after pairs ✓");
+    }
+
+    /* ── Gallery page hero (Admin → Hero Banners, placement "gallery") ── */
+    private static async Task SeedGalleryHeroAsync(MongoDbService db)
+    {
+        if (await db.HeroBanners.Find(b => b.Placement == "gallery").AnyAsync()) return;
+        await db.HeroBanners.InsertOneAsync(new HeroBanner
+        {
+            Name = "Gallery page hero",
+            Placement = "gallery",
+            Subtitle = "Our Gallery",
+            Heading = "Beauty Artistry",
+            HighlightedHeading = "Gallery",
+            Description = "Discover beautiful looks, elegant styles and artistry for every special occasion.",
+            ImageAlt = "Smiling bride in a pink embroidered saree with a floral bun, maang tikka and gold necklace",
+            DesktopImage = "/uploads/banners/seed-gallery-hero.webp",
+            MobileImage = "/uploads/banners/seed-gallery-hero-m.webp",
+            ShowPrimaryButton = false,
+            ShowSecondaryButton = false,
+            AnimationType = "parallax",
+            DisplayOrder = 1,
+            PublicationStatus = "published",
+        });
+        Console.WriteLine("[NeruGlam] Seeded the Gallery page hero banner.");
+    }
+
+    /* ── Gallery images ───────────────────────────────────────────────────
+     * The seeded gallery pointed at Unsplash; four of those photos have been
+     * deleted (404) and two were not salon images (a street scene, a product
+     * bottle). Move every seed image to local storage, replace the broken /
+     * unsuitable ones, and mark all of them as style inspiration because they
+     * are sample photos, not the salon's own client work.
+     * Only touches records still pointing at Unsplash, so admin edits are safe. */
+    private static async Task RepairGalleryImagesAsync(MongoDbService db)
+    {
+        const string G = "/uploads/gallery/";
+        var map = new Dictionary<string, (string? file, string alt, string focal)>
+        {
+            ["gi-1"]  = ("seed-g-bridal-1.webp", "Bride in gold jewellery and jasmine at a vanity with makeup brushes", "60% 30%"),
+            ["gi-2"]  = ("seed-g-bridal-2.webp", "Close-up of bridal makeup with gold earrings and jasmine hair flowers", "50% 30%"),
+            ["gi-3"]  = ("seed-g-studio-1.webp", "Woman in an embroidered saree beside a lit makeup mirror", "60% 30%"),
+            ["gi-4"]  = ("seed-g-studio-2.webp", "Soft glam makeup with a jasmine-adorned hairstyle", "50% 30%"),
+            ["gi-5"]  = ("seed-1602910344008-22f323cc1817.jpg", "Makeup artist applying eye makeup to a client", "60% 40%"),
+            ["gi-6"]  = (null, "", "center"),   // product bottle, not a makeup look → hidden
+            ["gi-7"]  = ("seed-1494790108377-be9c29b29330.jpg", "Smiling woman with bold red lipstick", "50% 25%"),
+            ["gi-8"]  = ("seed-1616683693504-3ea7e9ad6fec.jpg", "Evening makeup with defined eyes and red lips", "50% 35%"),
+            ["gi-9"]  = ("seed-1562322140-8baeececf3df.jpg", "Stylist blow-drying a client's hair in a salon", "60% 35%"),
+            ["gi-10"] = ("seed-1522337360788-8b13dee7a37e.jpg", "Long wavy brunette hair seen from behind", "50% 40%"),
+            ["gi-11"] = ("seed-1570172619644-dfd03ed5d881.jpg", "Client relaxing during a clay facial treatment", "40% 50%"),
+            ["gi-12"] = ("seed-g-spa.webp", "Woman relaxing during a facial with towels, candles and frangipani", "55% 40%"),
+            ["gi-13"] = ("seed-1604654894610-df63bc536371.jpg", "Glossy black and tortoiseshell nail art", "center"),
+            ["gi-14"] = (null, "", "center"),   // labelled a transformation but a single stock photo → hidden
+        };
+
+        var fixedCount = 0;
+        foreach (var (id, (file, alt, focal)) in map)
+        {
+            var img = await db.GalleryImages.Find(i => i.ImageId == id).FirstOrDefaultAsync();
+            if (img == null || !img.ImageUrl.StartsWith("https://images.unsplash.com/")) continue;
+
+            var update = file == null
+                ? Builders<GalleryImage>.Update.Set(i => i.Active, false).Set(i => i.Featured, false).Set(i => i.StyleInspiration, true)
+                : Builders<GalleryImage>.Update.Set(i => i.ImageUrl, G + file).Set(i => i.ImageAlt, alt)
+                    .Set(i => i.FocalPoint, focal).Set(i => i.StyleInspiration, true);
+            await db.GalleryImages.UpdateOneAsync(i => i.Id == img.Id, update.Set(i => i.UpdatedAt, DateTime.UtcNow));
+            fixedCount++;
+        }
+        if (fixedCount > 0)
+            Console.WriteLine($"[NeruGlam] Repaired {fixedCount} gallery images (local files; broken/unsuitable ones hidden).");
     }
 }

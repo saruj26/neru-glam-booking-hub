@@ -135,7 +135,7 @@ function PreviewDialog({ banner, onClose }: { banner: HeroBanner | null; onClose
           <DialogTitle className="text-base">Preview · {banner.name || 'Untitled banner'}</DialogTitle>
           <DialogDescription className="text-xs">Exactly as it will appear on the homepage (desktop width).</DialogDescription>
         </DialogHeader>
-        <div className={`np-hero relative overflow-hidden mt-2 ${banner.placement === 'services' ? 'h-[300px]' : 'h-[440px]'}`}>
+        <div className={`np-hero relative overflow-hidden mt-2 ${banner.placement && banner.placement !== 'home' ? 'h-[300px]' : 'h-[440px]'}`}>
           <HeroSlideView banner={pub} active index={0} total={1} eager loadMedia reducedMotion={false} playing asH1={false} />
         </div>
       </DialogContent>
@@ -356,6 +356,7 @@ function BannerFormDialog({
               <select className={inputCls} value={b.placement ?? 'home'} onChange={(e) => set('placement', e.target.value as HeroBanner['placement'])}>
                 <option value="home">Homepage carousel</option>
                 <option value="services">Services page hero</option>
+                <option value="gallery">Gallery page hero</option>
               </select>
             </Field>
             <div className="grid sm:grid-cols-3 gap-4">
@@ -413,7 +414,7 @@ export default function AdminHeroBanners() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
-  const [placement, setPlacement] = useState<'all' | 'home' | 'services'>('all');
+  const [placement, setPlacement] = useState<'all' | 'home' | 'services' | 'gallery'>('all');
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<HeroBanner | null>(null);
   const [preview, setPreview] = useState<HeroBanner | null>(null);
@@ -510,7 +511,7 @@ export default function AdminHeroBanners() {
             <h1 className="text-2xl font-bold text-[#29212A]" style={{ fontFamily: "'Playfair Display', serif" }}>Hero Banners</h1>
             <p className="text-sm text-gray-500 mt-0.5">{liveCount} live on the homepage · {banners.length} total</p>
           </div>
-          <button onClick={() => setEditing(newHeroBanner(banners.length + 1, placement === 'services' ? 'services' : 'home'))} className="np-btn-primary inline-flex items-center justify-center gap-2 h-10 px-4">
+          <button onClick={() => setEditing(newHeroBanner(banners.length + 1, placement === 'all' ? 'home' : placement))} className="np-btn-primary inline-flex items-center justify-center gap-2 h-10 px-4">
             <Plus size={16} /> Add banner
           </button>
         </div>
@@ -524,6 +525,7 @@ export default function AdminHeroBanners() {
             <option value="all">All pages</option>
             <option value="home">Homepage</option>
             <option value="services">Services page</option>
+            <option value="gallery">Gallery page</option>
           </select>
           <select className={`${inputCls} sm:w-48`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
             <option value="all">All banners</option>
@@ -585,7 +587,7 @@ export default function AdminHeroBanners() {
                               {b.mediaType === 'video' && <Film size={12} className="absolute bottom-1 right-1 text-white drop-shadow" />}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-semibold text-[#29212A] truncate">{b.name}{b.placement === 'services' && <span className="ml-1.5 align-middle text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C]">Services page</span>}</p>
+                              <p className="font-semibold text-[#29212A] truncate">{b.name}{b.placement && b.placement !== 'home' && <span className="ml-1.5 align-middle text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FFEDD5] text-[#C2410C]">{b.placement === 'services' ? 'Services page' : 'Gallery page'}</span>}</p>
                               <p className="text-xs text-gray-500 truncate max-w-[260px]">{b.heading} {b.highlightedHeading}</p>
                             </div>
                           </div>

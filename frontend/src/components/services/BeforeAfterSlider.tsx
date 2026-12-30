@@ -31,9 +31,9 @@ export default function BeforeAfterSlider({ before, after, title }: { before: st
       onPointerUp={() => { dragging.current = false; }}
       onPointerCancel={() => { dragging.current = false; }}
     >
-      <SafeImage src={after} alt={`${title} — after`} loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+      <SafeImage src={after} alt={`${title} — after`} loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover object-[center_30%]" />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-        <SafeImage src={before} alt={`${title} — before`} loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+        <SafeImage src={before} alt={`${title} — before`} loading="lazy" draggable={false} className="absolute inset-0 w-full h-full object-cover object-[center_30%]" />
       </div>
       <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/55 text-white text-[10px] font-bold tracking-wider">BEFORE</span>
       <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-white text-[10px] font-bold tracking-wider" style={{ background: 'var(--np-gradient)' }}>AFTER</span>

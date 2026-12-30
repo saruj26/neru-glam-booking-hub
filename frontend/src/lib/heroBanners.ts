@@ -4,7 +4,7 @@ export type MediaType = 'image' | 'video';
 export type Alignment = 'left' | 'center' | 'right';
 export type AnimationType = 'none' | 'parallax' | 'floating' | 'kenburns' | 'fade';
 export type AnimationSpeed = 'slow' | 'normal' | 'fast';
-export type Placement = 'home' | 'services';
+export type Placement = 'home' | 'services' | 'gallery';
 
 /** Fields the public homepage receives. */
 export interface PublicHeroBanner {
