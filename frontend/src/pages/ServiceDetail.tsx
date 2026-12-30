@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -20,16 +20,9 @@ function toView(s: SalonService): ServiceView {
 const bookingUrl = (s: ServiceView) => serviceBookingUrl(s);
 
 /* ── Image Carousel ────────────────────────────────────────────── */
-function ImageCarousel({ images, title }: { images: string[]; title: string }) {
+function ImageCarousel({ images, title, frameClass = 'aspect-[4/3]' }: { images: string[]; title: string; frameClass?: string }) {
   const [active, setActive]     = useState(0);
   const [lightbox, setLightbox] = useState(false);
-  const thumbRef                = useRef<HTMLDivElement>(null);
-
-  /* keep thumbnail strip centred on active item */
-  useEffect(() => {
-    const el = thumbRef.current?.children[active] as HTMLElement | undefined;
-    el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }, [active]);
 
   /* keyboard nav in lightbox */
   useEffect(() => {
@@ -57,22 +50,24 @@ function ImageCarousel({ images, title }: { images: string[]; title: string }) {
   return (
     <>
       {/* ── Main viewer ──────────────────────────────────────────── */}
-      <div className="relative rounded-2xl overflow-hidden bg-gray-900 shadow-xl group">
-        <div className="relative aspect-[4/3] overflow-hidden cursor-zoom-in" onClick={() => setLightbox(true)}>
+      <div className={`relative rounded-2xl overflow-hidden bg-[#FFF0F5] group ${frameClass}`}>
+        <div className="relative w-full h-full overflow-hidden cursor-zoom-in" onClick={() => setLightbox(true)}>
           {images.map((src, i) => (
             <img key={i} src={src} alt={`${title} ${i + 1}`}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-400 ${i === active ? 'opacity-100' : 'opacity-0'}`} />
+              loading={i === 0 ? 'eager' : 'lazy'}
+              className={`absolute inset-0 w-full h-full object-cover object-[center_12%] transition-opacity duration-400 ${i === active ? 'opacity-100' : 'opacity-0'}`} />
           ))}
           {/* Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none" />
           {/* Zoom hint */}
           <div className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             <ZoomIn size={16} className="text-white" />
           </div>
-          {/* Counter */}
-          <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-xs font-bold">
-            {active + 1} / {images.length}
-          </div>
+          {images.length > 1 && (
+            <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm text-white text-xs font-bold">
+              {active + 1} / {images.length}
+            </div>
+          )}
         </div>
 
         {/* Prev / Next arrows (visible when > 1 image) */}
@@ -90,32 +85,13 @@ function ImageCarousel({ images, title }: { images: string[]; title: string }) {
         )}
       </div>
 
-      {/* ── Dot indicators ───────────────────────────────────────── */}
+      {/* ── Dots, overlaid so the frame height never changes ─────── */}
       {images.length > 1 && (
-        <div className="flex justify-center gap-1.5 mt-3">
+        <div className="relative -mt-8 mb-2 flex justify-center gap-1.5 z-10 pointer-events-none">
           {images.map((_, i) => (
-            <button key={i} onClick={() => setActive(i)}
-              className="rounded-full transition-all duration-200"
-              style={{
-                width:  i === active ? '20px' : '8px',
-                height: '8px',
-                background: i === active ? '#F43F5E' : '#D1D5DB',
-              }} />
-          ))}
-        </div>
-      )}
-
-      {/* ── Thumbnail strip ──────────────────────────────────────── */}
-      {images.length > 1 && (
-        <div ref={thumbRef}
-          className="flex gap-2 mt-3 overflow-x-auto pb-1 scrollbar-hide"
-          style={{ scrollbarWidth: 'none' }}>
-          {images.map((src, i) => (
-            <button key={i} onClick={() => setActive(i)} className="flex-shrink-0">
-              <div className={`w-16 h-16 rounded-xl overflow-hidden border-2 transition-all duration-200 ${i === active ? 'border-neru-rose shadow-md shadow-pink-200' : 'border-transparent opacity-60 hover:opacity-90'}`}>
-                <img src={src} alt="" className="w-full h-full object-cover" />
-              </div>
-            </button>
+            <button key={i} onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`}
+              className="pointer-events-auto rounded-full transition-all duration-200 h-2"
+              style={{ width: i === active ? '20px' : '8px', background: i === active ? '#fff' : 'rgba(255,255,255,0.55)' }} />
           ))}
         </div>
       )}
@@ -230,144 +206,100 @@ export default function ServiceDetail() {
 
   const images = service.images?.length ? service.images : [service.image].filter(Boolean);
 
+  const included = [
+    'Professional consultation',
+    'Full face makeup application',
+    'Premium long-wear products',
+    'Setting spray for lasting finish',
+    'Touch-up tips & guidance',
+  ];
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
-      <main className="flex-grow">
-
-        {/* ── Hero ─────────────────────────────────────────────────── */}
-        <section className="relative overflow-hidden py-16 md:py-20"
-          style={{ background: 'linear-gradient(135deg,#831843 0%,#C2185B 40%,#F43F5E 70%,#C2410C 100%)' }}>
-          <div className="absolute inset-0 bg-cover bg-center opacity-[0.15]"
-            style={{ backgroundImage: `url(${service.image})` }} />
-          <div className="container mx-auto px-4 relative z-10">
-            <Link to="/services"
-              className="inline-flex items-center gap-1.5 text-white/70 hover:text-white text-sm font-medium mb-6 transition-colors">
-              <ArrowLeft size={15} /> All Services
+      {/* Compact detail: everything fits in one laptop screen (header + ~620px) */}
+      <main className="flex-grow bg-[#FFF7F8]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-5">
+          {/* Breadcrumb */}
+          <nav className="flex items-center gap-1.5 text-[13px] text-[#6B7280] mb-3" aria-label="Breadcrumb">
+            <Link to="/services" className="inline-flex items-center gap-1 font-medium hover:text-[#E91E63] transition-colors">
+              <ArrowLeft size={14} /> All Services
             </Link>
-            <div className="max-w-3xl">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs font-bold tracking-widest text-orange-300 uppercase">
-                  {categoryName || service.category}
+            <ChevronRight size={13} className="text-[#D1A3B5]" />
+            <Link to={`/services?category=${service.category}`} className="hover:text-[#E91E63] transition-colors">{categoryName || service.category}</Link>
+            <ChevronRight size={13} className="text-[#D1A3B5]" />
+            <span className="text-[#29212A] font-medium truncate">{service.title}</span>
+          </nav>
+
+          <article className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-5 lg:gap-8 bg-white rounded-2xl border border-[#F3DCE5] shadow-[0_10px_30px_-18px_rgba(233,30,99,0.35)] p-3 sm:p-4 lg:p-5">
+            {/* Photo — fills the card height on desktop */}
+            <div>
+              <ImageCarousel images={images} title={service.title}
+                frameClass="aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:h-[clamp(380px,calc(100vh-190px),560px)]" />
+            </div>
+
+            {/* Details */}
+            <div className="flex flex-col justify-center min-w-0 lg:py-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#BE185D] bg-[#FFF0F5] border border-[#F9C6D7] px-2.5 py-1 rounded-full">
+                  <Sparkles size={12} /> {categoryName || service.category}
                 </span>
                 {!service.active && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/80 text-white">Unavailable</span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/90 text-white">Unavailable</span>
                 )}
               </div>
-              <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 leading-tight"
-                style={{ fontFamily: "'Playfair Display',serif" }}>
+
+              <h1 className="mt-3 font-bold text-[#29212A] leading-[1.15]"
+                style={{ fontFamily: "'Playfair Display',serif", fontSize: 'clamp(26px, 1.4vw + 16px, 34px)' }}>
                 {service.title}
               </h1>
-              <p className="text-lg text-white/85">{service.description}</p>
-              <div className="flex items-center gap-4 mt-5">
-                <span className="text-2xl font-extrabold text-orange-300">{service.priceLabel}</span>
-                {images.length > 1 && (
-                  <span className="flex items-center gap-1.5 text-white/60 text-sm">
-                    <Sparkles size={13} className="text-orange-300" />
-                    {images.length} photos
-                  </span>
+              <p className="mt-2 text-[15px] leading-relaxed text-[#4B4450]">{service.description}</p>
+
+              {/* Price + duration */}
+              <div className="mt-4 flex items-stretch rounded-xl border border-[#F3DCE5] overflow-hidden">
+                <div className="flex-1 px-4 py-3 bg-gradient-to-br from-[#FFF0F5] to-[#FFF5EC]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9F5A76] flex items-center gap-1"><Tag size={12} /> Starting price</p>
+                  <p className="mt-0.5 text-2xl font-extrabold text-[#29212A]">{service.priceLabel}</p>
+                </div>
+                <div className="flex-1 px-4 py-3 border-l border-[#F3DCE5]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9F5A76] flex items-center gap-1"><Clock size={12} /> Duration</p>
+                  <p className="mt-1 text-[15px] font-semibold text-[#29212A]">{service.durationLabel ?? 'Varies by look'}</p>
+                </div>
+              </div>
+
+              {/* What's included */}
+              <div className="mt-4">
+                <p className="text-sm font-semibold text-[#29212A] mb-2">What's included</p>
+                <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-2">
+                  {included.map((item) => (
+                    <li key={item} className="flex items-center gap-2 text-[13.5px] text-[#4B4450]">
+                      <span className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'var(--np-gradient)' }}>
+                        <Check size={9} className="text-white" />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Actions */}
+              <div className="mt-6 flex flex-col sm:flex-row gap-2.5">
+                {service.active ? (
+                  <Link to={bookingUrl(service)} className="np-btn-primary flex-1 inline-flex items-center justify-center gap-2 h-11 px-5 text-sm font-semibold">
+                    Book This Service <ArrowRight size={15} />
+                  </Link>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center h-11 rounded-[10px] bg-gray-100 text-gray-400 font-semibold text-sm">
+                    Currently Unavailable
+                  </div>
                 )}
+                <Link to="/contact" className="sm:w-auto inline-flex items-center justify-center h-11 px-5 rounded-[10px] border border-[#F3DCE5] bg-white text-sm font-semibold text-[#E91E63] hover:bg-[#FFF0F5] transition-colors">
+                  Ask a Question
+                </Link>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* ── Content ──────────────────────────────────────────────── */}
-        <section className="py-10 bg-white">
-          <div className="container mx-auto px-4">
-            <div className="max-w-5xl mx-auto">
-              <div className="grid lg:grid-cols-[1fr_340px] gap-8 items-start">
-
-                {/* Left — image carousel */}
-                <div>
-                  <ImageCarousel images={images} title={service.title} />
-                </div>
-
-                {/* Right — details */}
-                <div className="space-y-5">
-                  {/* Price card */}
-                  <div className="rounded-2xl border border-pink-100 overflow-hidden shadow-sm">
-                    <div className="px-5 py-4 flex items-center justify-between"
-                      style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
-                      <div>
-                        <p className="text-white/70 text-xs font-medium">Starting Price</p>
-                        <p className="text-white text-2xl font-extrabold mt-0.5">{service.priceLabel}</p>
-                      </div>
-                      <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center">
-                        <Tag size={20} className="text-orange-300" />
-                      </div>
-                    </div>
-                    <div className="p-4 bg-white">
-                      <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
-                        <Clock size={14} className="text-pink-400" />
-                        <span>{service.durationLabel ?? 'Duration varies by look'}</span>
-                      </div>
-                      {service.active ? (
-                        <Link to={bookingUrl(service)}
-                          className="flex items-center justify-center gap-2 w-full h-11 rounded-xl text-white font-bold text-sm shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all"
-                          style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#fff' }}>
-                          Book This Service <ArrowRight size={15} />
-                        </Link>
-                      ) : (
-                        <div className="flex items-center justify-center w-full h-11 rounded-xl bg-gray-100 text-gray-400 font-semibold text-sm">
-                          Currently Unavailable
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Category badge */}
-                  <div className="flex items-center gap-2 p-3 rounded-xl bg-pink-50 border border-pink-100">
-                    <Sparkles size={14} className="text-pink-500" />
-                    <span className="text-sm font-semibold text-pink-700">
-                      {categoryName || service.category}
-                    </span>
-                  </div>
-
-                  {/* What's included — placeholder */}
-                  <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
-                    <p className="text-sm font-bold text-gray-800 mb-3">What's Included</p>
-                    <div className="space-y-2">
-                      {[
-                        'Professional consultation',
-                        'Full face makeup application',
-                        'Premium long-wear products',
-                        'Setting spray for lasting finish',
-                        'Touch-up tips & guidance',
-                      ].map(item => (
-                        <div key={item} className="flex items-center gap-2.5">
-                          <div className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
-                            style={{ background: 'linear-gradient(135deg,#E91E63,#F97316)' }}>
-                            <Check size={9} className="text-white" />
-                          </div>
-                          <span className="text-sm text-gray-600">{item}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── CTA ──────────────────────────────────────────────────── */}
-        <section className="py-14 bg-neru-darkGray">
-          <div className="container mx-auto px-4 text-center">
-            <h2 className="text-2xl font-bold text-white mb-3">Ready to Look Stunning?</h2>
-            <p className="text-gray-300 mb-6 max-w-md mx-auto text-sm">
-              Book your {service.title} appointment today and let us create your perfect look.
-            </p>
-            {service.active && (
-              <Link to={bookingUrl(service)}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-full text-sm font-bold hover:-translate-y-0.5 hover:shadow-lg transition-all"
-                style={{ background: 'linear-gradient(135deg,#F97316,#FB923C)', color: '#831843' }}>
-                Book Now <ArrowRight size={15} />
-              </Link>
-            )}
-          </div>
-        </section>
-
+          </article>
+        </div>
       </main>
       <Footer />
     </div>

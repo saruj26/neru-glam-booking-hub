@@ -31,6 +31,8 @@ export interface PublicHeroBanner {
   backgroundGradient?: string | null;
   overlayColor?: string | null;
   overlayOpacity: number;
+  /** Vertical focus of the cover image, 0 = top … 100 = bottom. */
+  imageFocusY?: number;
   animationType: AnimationType;
   animationSpeed: AnimationSpeed;
   slideDuration: number;
@@ -77,6 +79,7 @@ export const newHeroBanner = (order: number, placement: Placement = 'home'): Her
   backgroundGradient: '',
   overlayColor: '#000000',
   overlayOpacity: 0,
+  imageFocusY: 15,
   animationType: 'parallax',
   animationSpeed: 'normal',
   slideDuration: 5,

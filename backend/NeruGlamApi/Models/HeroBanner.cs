@@ -49,6 +49,12 @@ public class HeroBanner
     [BsonElement("overlayColor")]       public string? OverlayColor { get; set; } = "#000000";
     /// <summary>0.0 – 0.8</summary>
     [BsonElement("overlayOpacity")]     public double OverlayOpacity { get; set; } = 0;
+    /// <summary>
+    /// Vertical focus of the cover image, 0 (top) – 100 (bottom). Wide hero boxes crop
+    /// the top/bottom of 16:9 photos; 15 keeps faces and hair in frame. Missing in older
+    /// documents, so they get this default.
+    /// </summary>
+    [BsonElement("imageFocusY")]        public int ImageFocusY { get; set; } = 15;
 
     // ── Animation ─────────────────────────────────────────────────────
     /// <summary>"none" | "parallax" | "floating" | "kenburns" | "fade"</summary>

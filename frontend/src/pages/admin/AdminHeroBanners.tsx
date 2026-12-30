@@ -323,6 +323,9 @@ function BannerFormDialog({
             <Field label={`Overlay opacity · ${Math.round(b.overlayOpacity * 100)}%`} hint="Darkens/tints the image to improve text contrast (0–80%).">
               <Slider className="mt-2" min={0} max={0.8} step={0.05} value={[b.overlayOpacity]} onValueChange={([v]) => set('overlayOpacity', v)} />
             </Field>
+            <Field label={`Image vertical focus · ${b.imageFocusY ?? 15}%`} hint="Which part of the photo stays visible when the wide hero crops it: 0% = top (keeps heads and hair), 50% = centre, 100% = bottom.">
+              <Slider className="mt-2" min={0} max={100} step={5} value={[b.imageFocusY ?? 15]} onValueChange={([v]) => set('imageFocusY', v)} />
+            </Field>
             <Field label="Gradient background (optional)" hint="e.g. linear-gradient(135deg, #FFE4EC, #FFEDD5). Overrides the background colour.">
               <input className={inputCls} value={b.backgroundGradient ?? ''} onChange={(e) => set('backgroundGradient', e.target.value)} />
             </Field>

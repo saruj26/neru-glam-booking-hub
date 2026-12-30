@@ -139,8 +139,8 @@ function ServiceCard({ s, categoryName }: { s: SalonService; categoryName?: stri
   const duration = formatDuration(s.durationMinutes);
   return (
     <article className="np-svc-card group flex flex-col bg-white rounded-2xl border border-[#F3DCE5] overflow-hidden">
-      <Link to={`/service/${s.serviceId}`} className="relative block h-[172px] overflow-hidden" tabIndex={-1} aria-hidden="true">
-        <SafeImage src={s.image} alt="" loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+      <Link to={`/service/${s.serviceId}`} className="relative block h-[180px] overflow-hidden" tabIndex={-1} aria-hidden="true">
+        <SafeImage src={s.image} alt="" loading="lazy" className="w-full h-full object-cover object-[center_12%] origin-top transition-transform duration-500 group-hover:scale-[1.03]" />
         {categoryName && (
           <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-white/90 text-[11px] font-semibold text-[#BE185D]">{categoryName}</span>
         )}

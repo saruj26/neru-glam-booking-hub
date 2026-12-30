@@ -362,7 +362,7 @@
 }
 
 /* media animations */
-.np-media { will-change: transform; transform-origin: 70% 50%; }
+.np-media { will-change: transform; transform-origin: 70% var(--fy, 15%); }
 .np-anim-parallax .np-media {
   transform: translate3d(calc(var(--px) * -14px), calc(var(--py) * -10px), 0) scale(1.06);
   transition: transform 0.25s ease-out;

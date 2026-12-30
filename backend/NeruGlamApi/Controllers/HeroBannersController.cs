@@ -58,7 +58,7 @@ public class HeroBannersController : ControllerBase
             b.PrimaryButtonLabel, b.PrimaryButtonUrl, b.ShowPrimaryButton,
             b.SecondaryButtonLabel, b.SecondaryButtonUrl, b.ShowSecondaryButton,
             b.ContentAlignment, b.TextColor, b.BackgroundColor, b.BackgroundGradient,
-            b.OverlayColor, b.OverlayOpacity,
+            b.OverlayColor, b.OverlayOpacity, b.ImageFocusY,
             b.AnimationType, b.AnimationSpeed, b.SlideDuration, b.VideoAutoplay, b.VideoLoop,
         }));
     }
@@ -257,6 +257,7 @@ public class HeroBannersController : ControllerBase
         if (!string.IsNullOrEmpty(b.OverlayColor) && !HexColor.IsMatch(b.OverlayColor)) e.Add("Overlay colour must be a hex value like #000000.");
         if (!string.IsNullOrEmpty(b.BackgroundGradient) && !SafeGradient.IsMatch(b.BackgroundGradient)) e.Add("Gradient must be a CSS linear-gradient(...) or radial-gradient(...).");
         if (b.OverlayOpacity is < 0 or > 0.8) e.Add("Overlay opacity must be between 0 and 0.8.");
+        if (b.ImageFocusY is < 0 or > 100) e.Add("Image vertical focus must be between 0 and 100.");
 
         if (b.AnimationType is not ("none" or "parallax" or "floating" or "kenburns" or "fade")) e.Add("Unknown animation type.");
         if (b.AnimationSpeed is not ("slow" or "normal" or "fast")) e.Add("Animation speed must be slow, normal or fast.");

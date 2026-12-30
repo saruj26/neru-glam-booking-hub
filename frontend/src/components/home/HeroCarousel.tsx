@@ -133,7 +133,7 @@ export function HeroSlideView({
       aria-hidden={!active}
       data-active={active}
       className={`np-hero-slide md:absolute md:inset-0 ${active ? 'relative' : 'absolute inset-0'} np-anim-${banner.animationType}`}
-      style={{ '--spd': spd, '--dur': `${banner.slideDuration}s` } as CSSProperties}
+      style={{ '--spd': spd, '--dur': `${banner.slideDuration}s`, '--fy': `${banner.imageFocusY ?? 15}%` } as CSSProperties}
     >
       {/* Media: stacked on phones, full-bleed behind the text from tablet up */}
       <div className="relative h-[230px] sm:h-[300px] md:absolute md:inset-0 md:h-auto overflow-hidden" style={{ background: bg }}>
@@ -141,7 +141,7 @@ export function HeroSlideView({
           isVideo ? (
             <video
               ref={videoRef}
-              className="np-media absolute inset-0 w-full h-full object-cover object-[75%_center]"
+              className="np-media absolute inset-0 w-full h-full object-cover object-[75%_var(--fy)]"
               src={mediaUrl(banner.videoUrl)}
               poster={desktop || undefined}
               muted
@@ -156,7 +156,7 @@ export function HeroSlideView({
               <img
                 src={desktop}
                 alt={banner.imageAlt || ''}
-                className="np-media absolute inset-0 w-full h-full object-cover object-[75%_center] md:object-center"
+                className="np-media absolute inset-0 w-full h-full object-cover object-[75%_var(--fy)] md:object-[50%_var(--fy)]"
                 loading={eager ? 'eager' : 'lazy'}
                 decoding={eager ? 'sync' : 'async'}
                 {...({ fetchpriority: eager ? 'high' : 'low' } as Record<string, string>)}
