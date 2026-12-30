@@ -23,6 +23,14 @@ export function getToken(): string | null {
     : read('neru-customer-auth') ?? read('neru-admin-auth');
 }
 
+/** Error thrown for non-2xx responses; keeps the HTTP status and parsed body (e.g. field `errors`). */
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public data?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -40,8 +48,9 @@ async function request<T>(
 
   if (!res.ok) {
     let message = `HTTP ${res.status}`;
-    try { message = (await res.json()).message ?? message; } catch { /* */ }
-    throw new Error(message);
+    let data: unknown = undefined;
+    try { data = await res.json(); message = (data as { message?: string })?.message ?? message; } catch { /* */ }
+    throw new ApiError(message, res.status, data);
   }
 
   const text = await res.text();

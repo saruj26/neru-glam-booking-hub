@@ -32,7 +32,7 @@ public class HeroBannersController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetPublic([FromQuery] string placement = "home")
     {
-        if (placement is not ("home" or "services" or "gallery" or "tips")) return BadRequest(new { message = "Unknown placement." });
+        if (placement is not ("home" or "services" or "gallery" or "tips" or "contact")) return BadRequest(new { message = "Unknown placement." });
         var now = DateTime.UtcNow;
         var f = Builders<HeroBanner>.Filter;
         // Banners created before placements existed have no field and belong to the homepage.
@@ -265,7 +265,7 @@ public class HeroBannersController : ControllerBase
 
         if (b.PublicationStatus is not ("draft" or "published")) e.Add("Publication status must be draft or published.");
         b.Placement = string.IsNullOrWhiteSpace(b.Placement) ? "home" : b.Placement;
-        if (b.Placement is not ("home" or "services" or "gallery" or "tips")) e.Add("Placement must be home, services, gallery or tips.");
+        if (b.Placement is not ("home" or "services" or "gallery" or "tips" or "contact")) e.Add("Placement must be home, services, gallery, tips or contact.");
         if (b.StartsAt.HasValue && b.EndsAt.HasValue && b.EndsAt <= b.StartsAt) e.Add("End date must be after the start date.");
         return e;
     }

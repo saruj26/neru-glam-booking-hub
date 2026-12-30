@@ -59,11 +59,18 @@ public class MongoDbService
     public IMongoCollection<ServicePackage> ServicePackages =>
         _db.GetCollection<ServicePackage>("servicePackages");
 
+    public IMongoCollection<ContactMessage> ContactMessages =>
+        _db.GetCollection<ContactMessage>("contactMessages");
+
     public IMongoCollection<SiteSettings> SiteSettings =>
         _db.GetCollection<SiteSettings>("siteSettings");
 
     private void EnsureIndexes()
     {
+        ContactMessages.Indexes.CreateOne(new CreateIndexModel<ContactMessage>(
+            Builders<ContactMessage>.IndexKeys.Ascending(x => x.Email).Descending(x => x.CreatedAt)));
+        ContactMessages.Indexes.CreateOne(new CreateIndexModel<ContactMessage>(
+            Builders<ContactMessage>.IndexKeys.Ascending(x => x.Status).Descending(x => x.CreatedAt)));
         Customers.Indexes.CreateOne(
             new CreateIndexModel<Customer>(
                 Builders<Customer>.IndexKeys.Ascending(c => c.Email),

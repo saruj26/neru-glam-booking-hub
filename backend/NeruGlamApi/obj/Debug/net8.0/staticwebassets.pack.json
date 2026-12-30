@@ -33,6 +33,26 @@
       "PackagePath": "staticwebassets\\uploads\\banners\\seed-spa-facial.webp"
     },
     {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-cta.webp",
+      "PackagePath": "staticwebassets\\uploads\\contact\\seed-contact-cta.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-faq.webp",
+      "PackagePath": "staticwebassets\\uploads\\contact\\seed-contact-faq.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-hero-wide.webp",
+      "PackagePath": "staticwebassets\\uploads\\contact\\seed-contact-hero-wide.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-hero.webp",
+      "PackagePath": "staticwebassets\\uploads\\contact\\seed-contact-hero.webp"
+    },
+    {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-lily.webp",
+      "PackagePath": "staticwebassets\\uploads\\contact\\seed-contact-lily.webp"
+    },
+    {
       "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\gallery\\seed-1494790108377-be9c29b29330.jpg",
       "PackagePath": "staticwebassets\\uploads\\gallery\\seed-1494790108377-be9c29b29330.jpg"
     },

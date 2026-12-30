@@ -31,8 +31,8 @@ const Header = () => {
       className={cn(
         'sticky top-0 z-50 w-full transition-all duration-300',
         scrolled
-          ? 'bg-white/97 backdrop-blur-xl shadow-[0_4px_30px_rgba(244,63,94,0.10)] border-b border-pink-100'
-          : 'bg-white/85 backdrop-blur-md border-b border-pink-50',
+          ? 'bg-white/[0.97] backdrop-blur-xl shadow-[0_4px_30px_rgba(244,63,94,0.10)] border-b border-pink-100'
+          : 'bg-white/95 backdrop-blur-md border-b border-pink-50',
       )}
     >
       <div className="container mx-auto px-4">

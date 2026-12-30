@@ -31,6 +31,7 @@ public static class DatabaseSeeder
         await RepairGalleryImagesAsync(db);
         await SeedExampleBeforeAfterAsync(db);
         await SeedTipsHeroAsync(db);
+        await SeedContactHeroAsync(db);
         await RepairTipImagesAsync(db);
 
         Console.WriteLine("[NeruGlam] Database seeding complete → NeruGlamDB is ready.");
@@ -497,6 +498,29 @@ public static class DatabaseSeeder
         });
         await db.SeedMarkers.InsertOneAsync(new MongoDB.Bson.BsonDocument { { "_id", marker }, { "at", now } });
         Console.WriteLine("[Seed] example before/after pairs ✓");
+    }
+
+    /* ── Contact Us page hero (Admin → Hero Banners, placement "contact") ── */
+    private static async Task SeedContactHeroAsync(MongoDbService db)
+    {
+        if (await db.HeroBanners.Find(b => b.Placement == "contact").AnyAsync()) return;
+        await db.HeroBanners.InsertOneAsync(new HeroBanner
+        {
+            Name = "Contact Us page hero",
+            Placement = "contact",
+            Subtitle = "Get in Touch",
+            Heading = "We'd Love to",
+            HighlightedHeading = "Hear from You",
+            Description = "Have a question, planning your special occasion, or looking for expert beauty advice? We are here to make your beauty journey effortless.",
+            ImageAlt = "Salon vanity with a lit gold mirror, makeup brushes, skincare, candle and pink lilies",
+            DesktopImage = "/uploads/contact/seed-contact-hero-wide.webp",
+            ShowPrimaryButton = false,
+            ShowSecondaryButton = false,
+            AnimationType = "fade",
+            DisplayOrder = 1,
+            PublicationStatus = "published",
+        });
+        Console.WriteLine("[NeruGlam] Seeded the Contact Us page hero banner.");
     }
 
     /* ── Beauty Tips page hero (Admin → Hero Banners, placement "tips") ── */

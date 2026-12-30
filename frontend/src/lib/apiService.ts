@@ -235,12 +235,56 @@ export const reviewsApi = {
     api.delete<{ message: string }>(`/api/reviews/${reviewId}`),
 };
 
-/* ── Site settings (public social links) ───────────────────────────────── */
-export interface SiteSettings {
+/* ── Site settings (social links, business contact, opening hours) ────── */
+export interface OpeningHours { day: string; open: string; close: string; closed: boolean }
+
+export interface ContactSettings {
+  salonName: string; description: string; email: string; phone: string;
+  whatsappNumber: string; address: string; mapsLink: string;
+}
+
+export interface SocialSettings {
   instagram: string; facebook: string; tiktok: string; youtube: string; whatsapp: string;
+}
+
+export interface SiteSettings extends SocialSettings, Partial<ContactSettings> {
+  openingHours?: OpeningHours[];
 }
 
 export const siteSettingsApi = {
   get: () => api.get<SiteSettings>('/api/site-settings'),
-  update: (s: SiteSettings) => api.put<SiteSettings>('/api/site-settings', s),
+  /** Saves only the social links. */
+  update: (s: SocialSettings) => api.put<SiteSettings>('/api/site-settings', s),
+  updateContact: (c: ContactSettings) => api.put<SiteSettings>('/api/site-settings/contact', c),
+  /** Seven rows Monday→Sunday, or [] to clear. */
+  updateHours: (h: OpeningHours[]) => api.put<SiteSettings>('/api/site-settings/hours', h),
+};
+
+/* ── Contact Us enquiries ───────────────────────────────────────────── */
+export const CONTACT_SUBJECTS = [
+  'General Enquiry', 'Bridal Makeup', 'Birthday Makeup', 'Puberty Ceremony Makeup',
+  'Reception Makeup', 'Special Occasion Makeup', 'Appointment Enquiry',
+  'Pricing and Packages', 'Feedback', 'Other',
+] as const;
+
+export type EnquiryStatus = 'new' | 'read' | 'replied' | 'archived';
+
+export interface ContactMessageInput {
+  name: string; email: string; phone?: string; subject: string; message: string; ideas?: string;
+  /** Honeypot — always empty for real visitors. */
+  website?: string;
+}
+
+export interface ContactMessage extends Required<Omit<ContactMessageInput, 'website'>> {
+  id: string; status: EnquiryStatus; createdAt: string; updatedAt: string;
+}
+
+export const contactMessagesApi = {
+  send: (m: ContactMessageInput) =>
+    api.post<{ id: string; duplicate: boolean; message: string }>('/api/contact-messages', m),
+  list: (status: EnquiryStatus | 'all' = 'all') =>
+    api.get<{ items: ContactMessage[]; unread: number }>(`/api/contact-messages?status=${status}`),
+  setStatus: (id: string, status: EnquiryStatus) =>
+    api.patch<ContactMessage>(`/api/contact-messages/${id}/status`, { status }),
+  delete: (id: string) => api.delete<{ message: string }>(`/api/contact-messages/${id}`),
 };

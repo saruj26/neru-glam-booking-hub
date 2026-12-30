@@ -18,7 +18,10 @@ import {
   Image,
   Lightbulb,
   GalleryHorizontalEnd,
+  Inbox,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { contactMessagesApi } from '@/lib/apiService';
 import { toast } from '@/components/ui/use-toast';
 
 interface AdminLayoutProps {
@@ -40,6 +43,7 @@ const menuItems = [
 
 const websiteItems = [
   { path: '/admin/hero-banners',       icon: GalleryHorizontalEnd, label: 'Hero Banners'  },
+  { path: '/admin/enquiries',          icon: Inbox,                label: 'Enquiries'     },
 ];
 const allItems = [...menuItems, ...websiteItems];
 
@@ -47,6 +51,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const navigate  = useNavigate();
   const location  = useLocation();
   const [open, setOpen] = useState(false);
+  /* Unread Contact Us enquiries, for the sidebar badge (shares the Enquiries page cache). */
+  const enquiriesQ = useQuery({
+    queryKey: ['contact-messages', 'all'],
+    queryFn: () => contactMessagesApi.list('all'),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  const unread = enquiriesQ.data?.unread ?? 0;
 
   const handleLogout = () => {
     localStorage.removeItem('neru-admin-auth');
@@ -67,7 +79,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       >
         <Icon size={18} />
         {label}
-        {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white" />}
+        {path === '/admin/enquiries' && unread > 0 ? (
+          <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-white text-[#BE185D] text-[11px] font-bold flex items-center justify-center"
+            aria-label={`${unread} unread`}>{unread > 99 ? '99+' : unread}</span>
+        ) : active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white" />}
       </Link>
     );
   };

@@ -125,37 +125,46 @@ function SelectInput({ value, onChange, options }: {
    1. GENERAL SETTINGS
 ══════════════════════════════════════════════════════════════════════════════ */
 function GeneralSettings() {
-  const init = () => {
-    try { return JSON.parse(localStorage.getItem('neru-general-settings') || '{}'); } catch { return {}; }
-  };
-  const d = init();
-  const [form, setForm] = useState({
-    salonName: d.salonName ?? 'Neru Beauty Studio',
-    description: d.description ?? 'Premium beauty salon offering bridal, birthday, and special occasion makeup services.',
-    email: d.email ?? 'hello@nerubeauty.com',
-    phone: d.phone ?? '+91 98765 43210',
-    whatsapp: d.whatsapp ?? '+91 98765 43210',
-    address: d.address ?? '42, Anna Salai, Chennai, Tamil Nadu 600002',
-    mapsLink: d.mapsLink ?? '',
-    regNumber: d.regNumber ?? '',
-  });
+  /* Business contact details live in the backend (the Contact page reads them).
+     Only the registration number stays local — it is never shown publicly. */
+  const empty = { salonName: '', description: '', email: '', phone: '', whatsapp: '', address: '', mapsLink: '', regNumber: '' };
+  const [form, setForm] = useState({ ...empty, regNumber: (() => { try { return JSON.parse(localStorage.getItem('neru-general-settings') || '{}').regNumber ?? ''; } catch { return ''; } })() });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const p = (k: string) => (v: string) => setForm(f => ({ ...f, [k]: v }));
+  const fromServer = (s: Awaited<ReturnType<typeof siteSettingsApi.get>>) => setForm(f => ({
+    ...f, salonName: s.salonName ?? '', description: s.description ?? '', email: s.email ?? '', phone: s.phone ?? '',
+    whatsapp: s.whatsappNumber ?? '', address: s.address ?? '', mapsLink: s.mapsLink ?? '',
+  }));
+
+  useEffect(() => { siteSettingsApi.get().then(fromServer).catch(() => {}); }, []);
+
   const save = () => {
-    localStorage.setItem('neru-general-settings', JSON.stringify(form));
-    setSaved(true); setTimeout(() => setSaved(false), 2500);
-    toast({ title: 'General settings saved ✓' });
+    if (saving) return;
+    setSaving(true);
+    siteSettingsApi.updateContact({
+      salonName: form.salonName, description: form.description, email: form.email, phone: form.phone,
+      whatsappNumber: form.whatsapp, address: form.address, mapsLink: form.mapsLink,
+    })
+      .then(s => {
+        fromServer(s);
+        localStorage.setItem('neru-general-settings', JSON.stringify({ regNumber: form.regNumber }));
+        setSaved(true); setTimeout(() => setSaved(false), 2500);
+        toast({ title: 'General settings saved ✓', description: 'Contact details are now live on the Contact page.' });
+      })
+      .catch(e => toast({ title: 'Could not save settings', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }))
+      .finally(() => setSaving(false));
   };
-  const reset = () => { setForm({ salonName: 'Neru Beauty Studio', description: '', email: '', phone: '', whatsapp: '', address: '', mapsLink: '', regNumber: '' }); };
+  const reset = () => { siteSettingsApi.get().then(fromServer).catch(() => {}); };
 
   return (
     <div className="space-y-5">
       <SectionCard title="Salon Identity" icon={Store} color="#9B1B30">
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Salon Name"><TextInput value={form.salonName} onChange={p('salonName')} placeholder="Neru Beauty Studio" /></Field>
-          <Field label="Business Registration Number"><TextInput value={form.regNumber} onChange={p('regNumber')} placeholder="GSTIN / CIN" /></Field>
+          <Field label="Business Registration Number" hint="Internal only — not shown on the website."><TextInput value={form.regNumber} onChange={p('regNumber')} placeholder="Registration number" /></Field>
           <div className="sm:col-span-2">
-            <Field label="Salon Description" hint="Shown on the home page and booking confirmation emails.">
+            <Field label="Salon Description" hint="Shown in the studio introduction on the Contact page.">
               <TextArea value={form.description} onChange={p('description')} placeholder="Describe your salon…" rows={3} />
             </Field>
           </div>
@@ -165,8 +174,8 @@ function GeneralSettings() {
       <SectionCard title="Contact Details" icon={Phone} color="#059669">
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Business Email"><TextInput value={form.email} onChange={p('email')} placeholder="hello@salon.com" type="email" /></Field>
-          <Field label="Contact Number"><TextInput value={form.phone} onChange={p('phone')} placeholder="+91 98765 43210" /></Field>
-          <Field label="WhatsApp Number" hint="Customers will click this to chat directly."><TextInput value={form.whatsapp} onChange={p('whatsapp')} placeholder="+91 98765 43210" /></Field>
+          <Field label="Contact Number"><TextInput value={form.phone} onChange={p('phone')} placeholder="+94 …" /></Field>
+          <Field label="WhatsApp Number" hint="International format with country code, e.g. +94 77 123 4567. Leave empty to hide WhatsApp."><TextInput value={form.whatsapp} onChange={p('whatsapp')} placeholder="+94 …" /></Field>
         </div>
       </SectionCard>
 
@@ -175,7 +184,7 @@ function GeneralSettings() {
           <Field label="Salon Address">
             <TextArea value={form.address} onChange={p('address')} placeholder="Full address…" rows={2} />
           </Field>
-          <Field label="Google Maps Link" hint="Paste the share link from Google Maps.">
+          <Field label="Google Maps Link" hint="Optional. Paste the Share link from Google Maps; used for Get Directions.">
             <TextInput value={form.mapsLink} onChange={p('mapsLink')} placeholder="https://maps.google.com/…" />
           </Field>
         </div>
@@ -379,20 +388,38 @@ const TIME_SLOTS = Array.from({ length: 29 }, (_, i) => {
 });
 
 function BusinessHoursSettings() {
-  const init = () => { try { return JSON.parse(localStorage.getItem('neru-hours-settings') || 'null'); } catch { return null; } };
-  const [hours, setHours] = useState<{ open: string; close: string; closed: boolean }[]>(
-    init() ?? DAYS.map((d) => ({ open: '09:00', close: '19:00', closed: d === 'Sunday' }))
-  );
+  /* Stored in the backend; the Contact page shows them. Empty until first saved. */
+  const defaults = () => DAYS.map((d) => ({ open: '09:00', close: '19:00', closed: d === 'Sunday' }));
+  const [hours, setHours] = useState<{ open: string; close: string; closed: boolean }[]>(defaults);
+  const [configured, setConfigured] = useState(true);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    siteSettingsApi.get().then(s => {
+      const h = s.openingHours ?? [];
+      setConfigured(h.length === 7);
+      if (h.length === 7) setHours(h.map(r => ({ open: r.open, close: r.close, closed: r.closed })));
+    }).catch(() => {});
+  }, []);
+
   const save = () => {
-    localStorage.setItem('neru-hours-settings', JSON.stringify(hours));
-    setSaved(true); setTimeout(() => setSaved(false), 2500);
-    toast({ title: 'Business hours saved ✓' });
+    siteSettingsApi.updateHours(hours.map((h, i) => ({ day: DAYS[i], ...h })))
+      .then(() => {
+        setConfigured(true);
+        setSaved(true); setTimeout(() => setSaved(false), 2500);
+        toast({ title: 'Business hours saved ✓', description: 'Now shown on the Contact page.' });
+      })
+      .catch(e => toast({ title: 'Could not save hours', description: e instanceof Error ? e.message : undefined, variant: 'destructive' }));
   };
 
   return (
     <div className="space-y-5">
       <SectionCard title="Weekly Schedule" icon={Clock} color="#7C3AED">
+        {!configured && (
+          <p className="mb-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+            Opening hours have not been published yet, so the Contact page hides them. Check the times below and click Save.
+          </p>
+        )}
         <div className="space-y-2">
           {DAYS.map((day, i) => (
             <div key={day} className={`flex items-center gap-3 p-3 rounded-xl transition ${hours[i].closed ? 'bg-gray-50 opacity-70' : 'bg-white border border-gray-100'}`}>
@@ -425,7 +452,7 @@ function BusinessHoursSettings() {
           ))}
         </div>
       </SectionCard>
-      <SaveBar onSave={save} onReset={() => setHours(DAYS.map(d => ({ open: '09:00', close: '19:00', closed: d === 'Sunday' })))} saved={saved} />
+      <SaveBar onSave={save} onReset={() => setHours(defaults())} saved={saved} />
     </div>
   );
 }
@@ -595,7 +622,7 @@ function SocialMediaSettings() {
     { key: 'facebook', label: 'Facebook', icon: Facebook, placeholder: 'https://facebook.com/nerubeauty', color: '#1877F2' },
     { key: 'youtube', label: 'YouTube', icon: Youtube, placeholder: 'https://youtube.com/@nerubeauty', color: '#FF0000' },
     { key: 'tiktok', label: 'TikTok', icon: Globe, placeholder: 'https://tiktok.com/@nerubeauty', color: '#010101' },
-    { key: 'whatsapp', label: 'WhatsApp Business', icon: Phone, placeholder: 'https://wa.me/919876543210', color: '#25D366' },
+    { key: 'whatsapp', label: 'WhatsApp Business', icon: Phone, placeholder: 'https://wa.me/94XXXXXXXXX', color: '#25D366' },
   ];
 
   return (

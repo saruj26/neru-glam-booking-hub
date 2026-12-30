@@ -28,6 +28,8 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminServiceCategories from "./pages/admin/AdminServiceCategories";
 import AdminGallery from "./pages/admin/AdminGallery";
 import AdminBeautyTips from "./pages/admin/AdminBeautyTips";
+import AdminEnquiries from "./pages/admin/AdminEnquiries";
+import About from "./pages/About";
 import AdminHeroBanners from "./pages/admin/AdminHeroBanners";
 import BeautyTips from "./pages/BeautyTips";
 import BeautyTipDetail from "./pages/BeautyTipDetail";
@@ -50,6 +52,7 @@ const App = () => (
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/gallery" element={<Gallery />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/about" element={<About />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -65,6 +68,7 @@ const App = () => (
             <Route path="/admin/service-categories" element={<AdminServiceCategories />} />
             <Route path="/admin/gallery" element={<AdminGallery />} />
             <Route path="/admin/beauty-tips" element={<AdminBeautyTips />} />
+            <Route path="/admin/enquiries" element={<AdminEnquiries />} />
             <Route path="/admin/hero-banners" element={<AdminHeroBanners />} />
             <Route path="/beauty-tips" element={<BeautyTips />} />
             <Route path="/beauty-tips/:id" element={<BeautyTipDetail />} />
