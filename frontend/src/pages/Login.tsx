@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { loadBookingDraft, saveBookingDraft } from '@/lib/bookingDraft';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -7,10 +8,8 @@ import { authApi } from '@/lib/apiService';
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/use-toast";
-import Header from '@/components/Header';
-import Footer from '@/components/Footer';
-import { Eye, EyeOff, Mail, Lock, Sparkles, ShieldCheck, Star, Calendar, ArrowRight, Check } from 'lucide-react';
-import neruLogo from '@/assets/neru-logo-rose.png';
+import AuthShell, { AuthLotus } from '@/components/auth/AuthShell';
+import { Eye, EyeOff, Mail, Lock, ShieldCheck, Calendar, ArrowRight, Check } from 'lucide-react';
 
 /* ─── Schema — UNCHANGED ─────────────────────────────────────────── */
 const formSchema = z.object({
@@ -18,22 +17,18 @@ const formSchema = z.object({
   password: z.string().min(6,  { message: "Password must be at least 6 characters." }),
 });
 
-/* ─── Left-panel benefits ────────────────────────────────────────── */
-const benefits = [
-  { icon: Star,         text: 'Premium beauty services for every occasion'  },
-  { icon: ShieldCheck,  text: 'Certified artists & skin-safe products'       },
-  { icon: Calendar,     text: 'Easy booking, real-time availability'         },
-];
-
 const Login = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  /* Arrived from the booking page: prefill the email and return to Confirm after login. */
+  const [bookingDraft] = useState(() => (params.get('from') === 'booking' ? loadBookingDraft() : null));
   const [showPwd,  setShowPwd]  = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [remember, setRemember] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: bookingDraft?.email ?? '', password: '' },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -41,6 +36,14 @@ const Login = () => {
     try {
       const data = await authApi.login(values.email, values.password);
       localStorage.setItem('neru-customer-auth', JSON.stringify(data));
+      if (bookingDraft) {
+        // Keep the booking email in step with the account the customer actually signed in to.
+        if (data.email && data.email.toLowerCase() !== bookingDraft.email.toLowerCase())
+          saveBookingDraft({ ...bookingDraft, email: data.email });
+        toast({ title: `Welcome back, ${data.name}!`, description: 'Taking you back to confirm your appointment…' });
+        navigate('/booking');
+        return;
+      }
       toast({ title: `Welcome back, ${data.name}!`, description: 'Redirecting to your dashboard…' });
       navigate('/dashboard');
     } catch (err: unknown) {
@@ -52,293 +55,86 @@ const Login = () => {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
+    <AuthShell>
+      <div className="text-center">
+        <span className="np-auth-secure"><ShieldCheck size={14} aria-hidden="true" /> SSL Secured Login</span>
+        <h1 className="np-auth-title">Welcome Back</h1>
+        <p className="np-auth-sub">Sign in to your Neru Beauty account</p>
+        <AuthLotus />
+      </div>
 
-      <main className="flex-grow flex">
-        <div className="flex flex-1 min-h-0">
-
-          {/* ── LEFT PANEL ──────────────────────────────────────── */}
-          <div
-            className="hidden lg:flex lg:w-[45%] flex-col justify-between p-12 relative overflow-hidden"
-            style={{ background: 'linear-gradient(160deg,#4A0D25 0%,#831843 25%,#BE185D 55%,#E91E63 80%,#DB2777 100%)' }}
-          >
-            {/* layered decorative elements */}
-            <div className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full opacity-20" style={{ background: 'radial-gradient(circle,#FDBA74,transparent 70%)' }} />
-            <div className="absolute -bottom-40 -right-24 w-[32rem] h-[32rem] rounded-full opacity-[0.12]" style={{ background: 'radial-gradient(circle,#F9A8D4,transparent 65%)' }} />
-            <div className="absolute top-1/2 -left-20 w-72 h-72 rounded-full opacity-[0.08]" style={{ background: 'radial-gradient(circle,#FDA4AF,transparent 70%)' }} />
-
-            {/* geometric accent lines */}
-            <div className="absolute top-0 right-0 w-px h-full opacity-10" style={{ background: 'linear-gradient(180deg,transparent,#FDBA74,transparent)' }} />
-            <div className="absolute top-0 left-0 right-0 h-px opacity-20" style={{ background: 'linear-gradient(90deg,transparent,rgba(249,115,22,0.8),transparent)' }} />
-
-            {/* hero image overlay */}
-            <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80')] bg-cover bg-center opacity-[0.08]" />
-
-            {/* ── Brand Header ── */}
-            <div className="relative z-10 space-y-4">
-              <div className="flex items-center gap-4">
-                {/* Logo mark */}
-                <div className="relative flex-shrink-0">
-                  <div
-                    className="w-13 h-13 w-[52px] h-[52px] rounded-2xl flex items-center justify-center"
-                    style={{
-                      background: 'linear-gradient(135deg,rgba(249,115,22,0.35),rgba(249,115,22,0.12))',
-                      border: '1.5px solid rgba(249,115,22,0.65)',
-                      boxShadow: '0 0 24px rgba(249,115,22,0.25)',
-                    }}
-                  >
-                    <Sparkles size={22} className="text-orange-300" />
-                  </div>
-                  {/* live dot */}
-                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-pink-900 animate-pulse" />
-                </div>
-
-                {/* Brand name + badge */}
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <p
-                      className="text-white font-extrabold text-xl tracking-tight leading-none"
-                      style={{ fontFamily: "'Playfair Display',serif", textShadow: '0 1px 12px rgba(0,0,0,0.4)' }}
-                    >
-                      Neru Beauty
-                    </p>
-                    {/* Premium badge */}
-                    <span
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold tracking-[0.15em] uppercase text-orange-900 flex-shrink-0"
-                      style={{ background: 'linear-gradient(135deg,#FDBA74,#FB923C)', boxShadow: '0 2px 8px rgba(251,146,60,0.4)' }}
-                    >
-                      ✦ PREMIUM
-                    </span>
-                  </div>
-                  <p className="text-white/40 text-[10px] tracking-[0.28em] uppercase mt-1.5">Luxury Beauty Studio · Est. 2019</p>
-                </div>
-              </div>
-
-              {/* gold separator */}
-              <div className="h-px" style={{ background: 'linear-gradient(90deg,rgba(249,115,22,0.7),rgba(249,115,22,0.15),transparent)' }} />
-            </div>
-
-            {/* ── Centre Content ── */}
-            <div className="relative z-10 space-y-7">
-              <div>
-                {/* Eyebrow label */}
-                <div className="flex items-center gap-2 mb-5">
-                  <div className="h-px w-8" style={{ background: 'linear-gradient(90deg,#FDBA74,transparent)' }} />
-                  <p className="text-orange-300 text-[10px] font-bold tracking-[0.28em] uppercase">Welcome Back</p>
-                </div>
-
-                <h2
-                  className="text-[2.4rem] font-extrabold text-white leading-[1.15]"
-                  style={{ fontFamily: "'Playfair Display',serif", textShadow: '0 2px 20px rgba(0,0,0,0.3)' }}
-                >
-                  Enhancing Beauty,
-                  <br />
-                  <span
-                    className="text-transparent bg-clip-text"
-                    style={{ backgroundImage: 'linear-gradient(100deg,#FDBA74 0%,#FB923C 50%,#FDBA74 100%)' }}
-                  >
-                    Creating Confidence
-                  </span>
-                </h2>
-
-                <p className="text-pink-200/80 mt-4 text-sm leading-relaxed max-w-[300px]">
-                  Your beauty journey continues here. Sign in to access your appointments, exclusive offers, and personalised beauty tips.
-                </p>
-              </div>
-
-              {/* benefits — numbered style */}
-              <ul className="space-y-3">
-                {benefits.map(({ icon: Icon, text }, i) => (
-                  <li key={text} className="flex items-center gap-3.5 group">
-                    <div
-                      className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200"
-                      style={{
-                        background: 'rgba(249,115,22,0.15)',
-                        border: '1px solid rgba(249,115,22,0.4)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                      }}
-                    >
-                      <Icon size={14} className="text-orange-300" />
-                    </div>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-orange-400/50 text-[10px] font-bold flex-shrink-0">0{i + 1}</span>
-                      <span className="text-pink-100 text-sm">{text}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-
-              {/* divider + quote */}
-              <div className="pt-5 border-t border-white/10 space-y-2">
-                <div className="flex gap-2">
-                  <span className="text-orange-400 text-2xl leading-none mt-[-4px] flex-shrink-0">"</span>
-                  <p className="text-pink-200/65 text-xs italic leading-relaxed">
-                    We don't just do makeup — we build confidence, one brushstroke at a time.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 pl-6">
-                  <div className="h-px w-6 bg-orange-400/40" />
-                  <p className="text-orange-300/65 text-[10px] font-semibold tracking-wide">Neru Priya, Founder</p>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Stats Footer ── */}
-            <div className="relative z-10 grid grid-cols-3 gap-2.5">
-              {[
-                { val: '500+', lbl: 'Happy Clients',  icon: '👩‍🦰' },
-                { val: '4.9★', lbl: 'Avg Rating',      icon: '⭐' },
-                { val: '5 Yrs', lbl: 'Experience',     icon: '🏆' },
-              ].map(({ val, lbl, icon }) => (
-                <div
-                  key={lbl}
-                  className="text-center p-3 rounded-2xl relative overflow-hidden"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)' }}
-                >
-                  <p className="text-sm mb-1">{icon}</p>
-                  <p className="text-orange-300 font-extrabold text-base leading-none">{val}</p>
-                  <p className="text-pink-200/50 text-[9px] mt-1 font-medium tracking-wide">{lbl}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* ── RIGHT PANEL ─────────────────────────────────────── */}
-          <div className="flex-1 flex items-center justify-center bg-[#FFF7F8] px-6 py-14 lg:px-14">
-            <div className="w-full max-w-[420px] space-y-8 animate-fade-in">
-
-              {/* mobile logo */}
-              <Link to="/" className="lg:hidden inline-block mb-2">
-                <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
-              </Link>
-
-              {/* heading */}
-              <div>
-                <div className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-                  <ShieldCheck size={12} /> SSL Secured Login
-                </div>
-                <h1 className="text-3xl font-extrabold text-neru-darkGray leading-tight" style={{ fontFamily: "'Playfair Display',serif" }}>
-                  Welcome Back
-                </h1>
-                <p className="text-gray-500 text-sm mt-2">Sign in to your Neru Beauty account</p>
-              </div>
-
-              {/* form */}
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-
-                  {/* email */}
-                  <FormField control={form.control} name="email" render={({ field }) => (
-                    <FormItem>
-                      <label className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5 block">Email Address</label>
-                      <FormControl>
-                        <div className="relative">
-                          <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                          <Input
-                            placeholder="your@email.com"
-                            {...field}
-                            className="pl-10 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 transition-all"
-                          />
-                        </div>
-                      </FormControl>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )} />
-
-                  {/* password */}
-                  <FormField control={form.control} name="password" render={({ field }) => (
-                    <FormItem>
-                      <label className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5 block">Password</label>
-                      <FormControl>
-                        <div className="relative">
-                          <Lock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                          <Input
-                            type={showPwd ? 'text' : 'password'}
-                            placeholder="••••••••"
-                            {...field}
-                            className="pl-10 pr-11 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 transition-all"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPwd(!showPwd)}
-                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                          >
-                            {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                        </div>
-                      </FormControl>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )} />
-
-                  {/* remember + forgot */}
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 cursor-pointer group">
-                      <div
-                        onClick={() => setRemember(!remember)}
-                        className={`w-4 h-4 rounded flex items-center justify-center border transition-all duration-150 cursor-pointer ${remember ? 'bg-neru-rose border-neru-rose' : 'border-gray-300 bg-white group-hover:border-neru-rose/50'}`}
-                      >
-                        {remember && <Check size={10} className="text-white" />}
-                      </div>
-                      <span className="text-sm text-gray-600">Remember me</span>
-                    </label>
-                    <Link to="/forgot-password" className="text-sm font-medium text-neru-rose hover:text-pink-700 transition-colors hover:underline">
-                      Forgot password?
-                    </Link>
-                  </div>
-
-                  {/* submit */}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:shadow-neru-rose/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    style={{ background: loading ? '#E91E63' : 'linear-gradient(135deg,#E91E63 0%,#F43F5E 50%,#F97316 100%)' }}
-                  >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                        </svg>
-                        Signing in…
-                      </>
-                    ) : (
-                      <>Sign In <ArrowRight size={15} /></>
-                    )}
-                  </button>
-                </form>
-              </Form>
-
-              {/* divider */}
-              <div className="flex items-center gap-3 text-xs text-gray-300">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-gray-400">New to Neru Beauty?</span>
-                <div className="flex-1 h-px bg-gray-200" />
-              </div>
-
-              {/* register CTA */}
-              <Link
-                to="/register"
-                className="block w-full h-12 rounded-xl border-2 border-neru-rose/25 text-neru-rose text-sm font-semibold text-center leading-[46px] hover:bg-neru-rose hover:text-white hover:border-neru-rose transition-all duration-200"
-              >
-                Create a Free Account
-              </Link>
-
-              {/* privacy note */}
-              <p className="text-center text-xs text-gray-400 leading-relaxed">
-                By signing in you agree to our{' '}
-                <a href="#" className="text-neru-rose hover:underline">Terms</a> &{' '}
-                <a href="#" className="text-neru-rose hover:underline">Privacy Policy</a>.
-              </p>
-            </div>
-          </div>
-
+      {bookingDraft && (
+        <div role="status" className="mb-4 flex items-start gap-2.5 rounded-2xl border border-pink-200 bg-pink-50/90 px-4 py-3 text-sm text-pink-900">
+          <Calendar size={16} className="mt-0.5 flex-shrink-0 text-pink-600" />
+          <span>{bookingDraft.reason === 'login' ? 'An account already exists with this email address. Please log in to continue your appointment booking.' : 'Log in to continue and confirm your appointment booking.'}<span className="block text-xs text-pink-700 mt-0.5">Your appointment ({bookingDraft.serviceType}, {bookingDraft.date} at {bookingDraft.time}) is saved.</span></span>
         </div>
-      </main>
+      )}
 
-      <Footer />
-    </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <FormField control={form.control} name="email" render={({ field }) => (
+            <FormItem>
+              <label htmlFor="login-email" className="np-auth-label">Email Address</label>
+              <FormControl>
+                <div className="relative">
+                  <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="login-email" type="email" autoComplete="email" placeholder="your@email.com" {...field} className="pl-12" />
+                </div>
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
+
+          <FormField control={form.control} name="password" render={({ field }) => (
+            <FormItem>
+              <label htmlFor="login-password" className="np-auth-label">Password</label>
+              <FormControl>
+                <div className="relative">
+                  <Lock size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="login-password" type={showPwd ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" {...field} className="pl-12 pr-12" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPwd(!showPwd)}
+                    aria-label={showPwd ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400"
+                  >
+                    {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
+
+          <div className="flex items-center justify-between gap-3 pt-0.5">
+            <button type="button" role="checkbox" aria-checked={remember} onClick={() => setRemember(!remember)} className="flex items-center gap-2 text-sm text-gray-700 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
+              <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center border transition-colors ${remember ? 'bg-[#E91E63] border-[#E91E63]' : 'border-gray-300 bg-white'}`}>
+                {remember && <Check size={12} className="text-white" />}
+              </span>
+              Remember me
+            </button>
+            <Link to="/forgot-password" className="text-sm font-bold text-[#C2185B] hover:underline">Forgot password?</Link>
+          </div>
+
+          <button type="submit" disabled={loading} className="np-auth-submit">
+            {loading ? (
+              <>
+                <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                Signing in…
+              </>
+            ) : (
+              <>Sign In <ArrowRight size={17} /></>
+            )}
+          </button>
+        </form>
+      </Form>
+
+      <p className="np-auth-divider my-4">New to Neru Beauty?</p>
+      <Link to={bookingDraft ? '/register?from=booking' : '/register'} className="np-auth-alt">Create a Free Account</Link>
+    </AuthShell>
   );
 };
 

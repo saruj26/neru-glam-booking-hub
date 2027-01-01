@@ -33,6 +33,10 @@
       "PackagePath": "staticwebassets\\uploads\\banners\\seed-spa-facial.webp"
     },
     {
+      "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\booking\\seed-booking-hero.webp",
+      "PackagePath": "staticwebassets\\uploads\\booking\\seed-booking-hero.webp"
+    },
+    {
       "Id": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-cta.webp",
       "PackagePath": "staticwebassets\\uploads\\contact\\seed-contact-cta.webp"
     },

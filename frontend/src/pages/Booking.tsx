@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { format, addDays, startOfDay } from 'date-fns';
+import { format, addDays, startOfDay, parseISO, isValid } from 'date-fns';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
@@ -24,7 +24,8 @@ import {
   getServicePrice, calculatePricing, fmt,
   type PricingBreakdown, type Offer,
 } from '@/lib/paymentUtils';
-import { paymentApi, offersApi, bookingsApi, serviceCategoriesApi, siteSettingsApi } from '@/lib/apiService';
+import { paymentApi, offersApi, bookingsApi, serviceCategoriesApi, siteSettingsApi, authApi } from '@/lib/apiService';
+import { saveBookingDraft, loadBookingDraft, clearBookingDraft, currentCustomer } from '@/lib/bookingDraft';
 import { servicesApi, type SalonService } from '@/lib/services';
 
 /* ─── Schema (existing rules preserved) ─────────────────────────────────── */
@@ -123,7 +124,9 @@ const Booking = () => {
   const [payConfig,       setPayConfig]       = useState({ advancePercent: 10, onlineEnabled: true, cashEnabled: true });
   const [confirmedId,     setConfirmedId]     = useState<string | null>(null);
   const [submitting,      setSubmitting]      = useState(false);
-  const [submitError,     setSubmitError]     = useState<{ message: string; slot?: boolean } | null>(null);
+  const [submitError,     setSubmitError]     = useState<{ message: string; slot?: boolean; useEmail?: string } | null>(null);
+  const [notice,          setNotice]          = useState<string | null>(null);
+  const restoredRef = useRef(false);
   const [agreed,          setAgreed]          = useState(false);
   const [agreeError,      setAgreeError]      = useState(false);
   const [preSelectedName,  setPreSelectedName]  = useState<string | null>(null);
@@ -177,14 +180,36 @@ const Booking = () => {
 
   /* Logged-in customers: fill in their details */
   useEffect(() => {
+    if (loadBookingDraft()) return;
     const c = readCustomer();
     if (c.name) form.setValue('name', c.name);
     if (c.email) form.setValue('email', c.email);
     if (c.phone) form.setValue('phone', c.phone);
   }, [form]);
 
-  /* Pre-fill from URL params (?category=wedding&serviceType=...&price=12000) */
+  /* Returning from Login/Register: restore the saved booking and go straight to Confirm.
+     Otherwise pre-fill from URL params (?category=wedding&serviceType=...&price=12000). */
   useEffect(() => {
+    const draft = loadBookingDraft();
+    if (draft) {
+      const d = parseISO(draft.date);
+      form.reset({
+        name: draft.name, email: draft.email, phone: draft.phone,
+        serviceCategory: draft.serviceCategory, serviceType: draft.serviceType,
+        date: isValid(d) ? d : undefined, time: draft.time, specialRequests: draft.specialRequests,
+      });
+      setServiceCategory(draft.serviceCategory);
+      setServiceType(draft.serviceType);
+      setPreSelectedName(draft.preSelectedName);
+      setPreSelectedPrice(draft.preSelectedPrice);
+      setPaymentMethod(draft.paymentMethod);
+      setAgreed(draft.agreed);
+      restoredRef.current = true;
+      const me = currentCustomer();
+      setNotice(me ? `Welcome${me.name ? `, ${me.name.split(' ')[0]}` : ''}! Your appointment details are saved — please review and confirm.` : 'Your appointment details are saved — please review and confirm.');
+      setStep(4); setMaxStep(4);
+      return;
+    }
     const cat   = searchParams.get('category');
     const type  = searchParams.get('serviceType');
     const price = searchParams.get('price');
@@ -229,7 +254,8 @@ const Booking = () => {
   /* Default payment method to first available */
   useEffect(() => {
     if (!payConfig.onlineEnabled && payConfig.cashEnabled) setPaymentMethod('cash');
-    if (payConfig.onlineEnabled) setPaymentMethod('online');
+    else if (payConfig.onlineEnabled && !restoredRef.current) setPaymentMethod('online');
+    else if (!payConfig.cashEnabled && payConfig.onlineEnabled) setPaymentMethod('online');
   }, [payConfig]);
 
   /* Availability for the chosen date (backend applies 48h lead time, opening hours and taken slots) */
@@ -245,6 +271,17 @@ const Booking = () => {
     if (t && availQ.data && !availQ.data.slots.some(sl => sl.time === t && sl.available)) form.setValue('time', '');
   }, [availQ.data, form]);
 
+  /* On the Confirm step, re-check that the chosen slot is still free (e.g. after returning from Login). */
+  useEffect(() => {
+    if (step !== 4 || !availQ.data) return;
+    const ok = availQ.data.slots.some(sl => sl.time === form.getValues('time') && sl.available);
+    if (!ok) {
+      form.setValue('time', '');
+      setNotice('Sorry — your selected time is no longer available. Please choose another time.');
+      setStep(2);
+    }
+  }, [step, availQ.data, form]);
+
   const hours = s?.openingHours?.length === 7 ? s.openingHours : null;
   const earliestDay = startOfDay(addDays(new Date(), 2));
   const isDayDisabled = (d: Date) => d < earliestDay || d > addDays(new Date(), 365) || (!!hours && hours[(d.getDay() + 6) % 7].closed);
@@ -258,7 +295,7 @@ const Booking = () => {
     if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
   });
 
-  const goTo = (n: number) => { setStep(n); setMaxStep(m => Math.max(m, n)); setSubmitError(null); scrollToCard(); };
+  const goTo = (n: number) => { setStep(n); setMaxStep(m => Math.max(m, n)); setSubmitError(null); if (n !== 2) setNotice(null); scrollToCard(); };
   const next = async () => {
     const ok = await form.trigger(STEP_FIELDS[step]);
     if (!ok) return;
@@ -278,11 +315,47 @@ const Booking = () => {
     setMaxStep(1);
   };
 
+  /* Guests: decide Login vs Register from the booking email, keep the booking, and send them there. */
+  async function sendGuestToAuth(v: FormValues) {
+    let exists: boolean;
+    try {
+      exists = (await authApi.checkEmail(v.email.trim())).exists;
+    } catch (err) {
+      setSubmitError({ message: err instanceof Error ? err.message : 'Something went wrong. Please try again.' });
+      return;
+    }
+    const reason = exists ? 'login' : 'register';
+    saveBookingDraft({
+      name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim(),
+      serviceCategory: v.serviceCategory, serviceType: v.serviceType,
+      date: format(v.date, 'yyyy-MM-dd'), time: v.time, specialRequests: v.specialRequests ?? '',
+      paymentMethod, agreed, preSelectedName, preSelectedPrice, reason,
+    });
+    toast({
+      title: exists ? 'Please log in' : 'Create your account',
+      description: exists
+        ? 'An account already exists with this email address. Please log in to continue your appointment booking.'
+        : 'Please create an account to continue and confirm your appointment booking.',
+    });
+    navigate(exists ? '/login?from=booking' : '/register?from=booking');
+  }
+
   async function onSubmit(v: FormValues) {
     if (!pricing || submitting) return;
     if (!agreed) { setAgreeError(true); return; }
     setSubmitting(true);
     setSubmitError(null);
+
+    const me = currentCustomer();
+    if (!me) {
+      try { await sendGuestToAuth(v); } finally { setSubmitting(false); }
+      return;
+    }
+    if ((me.email ?? '').trim().toLowerCase() !== v.email.trim().toLowerCase()) {
+      setSubmitError({ message: `You're signed in as ${me.email}. Bookings must use your account email.`, useEmail: me.email });
+      setSubmitting(false);
+      return;
+    }
     try {
       const isCash = paymentMethod === 'cash';
       const isFullOnline = paymentMethod === 'online' && pricing.advancePercent === 100;
@@ -306,9 +379,28 @@ const Booking = () => {
         status: isCash ? 'confirmed' : status,
       });
 
-      setConfirmedId(booking.id ?? booking.bookingId);
+      clearBookingDraft();
+      setConfirmedId(booking.bookingId || booking.id || '');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Booking failed. Please try again.';
+      const code = err instanceof ApiError ? (err.data as { code?: string } | undefined)?.code : undefined;
+      if (err instanceof ApiError && err.status === 401) {
+        // Session expired: treat as a guest again (keeps the booking and goes to Login).
+        localStorage.removeItem('neru-customer-auth');
+        await sendGuestToAuth(v);
+        return;
+      }
+      if (code === 'email_mismatch') {
+        setSubmitError({ message: msg, useEmail: currentCustomer()?.email });
+        return;
+      }
+      if (code === 'price_changed') {
+        const p = (err as ApiError).data as { pricing?: PricingBreakdown & { offer?: Offer | null } };
+        if (p.pricing) setPricing({ ...p.pricing, offer: p.pricing.offer ?? null });
+        servicesApi.list().then(setCatalog).catch(() => {});
+        setSubmitError({ message: msg });
+        return;
+      }
       const slot = err instanceof ApiError && (err.status === 409 || /slot|hours|advance|closed/i.test(msg));
       setSubmitError({ message: msg, slot });
       availQ.refetch();
@@ -339,7 +431,7 @@ const Booking = () => {
             <path d="M48 172c-22-2-36 10-42 28 22 2 36-8 42-28z" />
           </svg>
           <div className="np-c-wrap relative z-10">
-            <div className="np-c-fade max-w-[560px] pt-9 md:pt-12 pb-8 md:pb-24">
+            <div className="np-c-fade max-w-[560px] pt-8 md:pt-10 pb-8 md:pb-20">
               <p className="np-c-eyebrow">Book Appointment</p>
               <h1 className="np-c-h1 mt-3">Reserve Your<br /><span className="text-[#D4145A]">Beauty Session</span></h1>
               <p className="mt-4 max-w-[470px] text-[15px] md:text-base leading-relaxed text-[#66616A]">
@@ -374,6 +466,13 @@ const Booking = () => {
                   );
                 })}
               </ol>
+
+              {notice && (
+                <div role="status" className="mt-4 flex items-start gap-2 rounded-xl border border-[#F3D2DE] bg-[#FFF5F8] px-4 py-3 text-sm text-[#83143D]">
+                  <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0 text-[#D4145A]" /> <span className="flex-1">{notice}</span>
+                  <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss" className="text-[#83143D]/60 hover:text-[#83143D]">×</button>
+                </div>
+              )}
 
               <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mt-5 pt-5 border-t border-[#EEDDE4]">
                 {/* ── STEP 1 ── */}
@@ -545,6 +644,11 @@ const Booking = () => {
                 )}
 
                 {/* ── STEP 4 ── */}
+                {step === 4 && !pricing && (
+                  <div className="py-12 flex items-center justify-center gap-2 text-sm text-[#66616A]" aria-busy="true">
+                    <Loader2 size={18} className="animate-spin text-[#D4145A]" /> Checking the latest price and availability…
+                  </div>
+                )}
                 {step === 4 && pricing && (
                   <div className="np-c-fade">
                     <h2 className="np-bk-h2"><CheckCircle2 size={22} className="text-[#D4145A]" /> Review &amp; Confirm</h2>
@@ -610,13 +714,24 @@ const Booking = () => {
                       <div role="alert" className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
                         <AlertCircle size={16} /> <span className="flex-1">{submitError.message}</span>
                         {submitError.slot && <button type="button" onClick={() => goTo(2)} className="font-semibold underline">Choose another time</button>}
+                        {submitError.useEmail && (
+                          <button type="button" className="font-semibold underline"
+                            onClick={() => { form.setValue('email', submitError.useEmail!, { shouldValidate: true }); setSubmitError(null); }}>
+                            Use {submitError.useEmail}
+                          </button>
+                        )}
                       </div>
                     )}
 
+                    {!currentCustomer() && (
+                      <p className="mt-4 text-[12.5px] text-[#66616A]">You'll log in or create a free account in the next step — your appointment details are kept.</p>
+                    )}
                     <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3 sm:justify-between">
                       <button type="button" onClick={() => goTo(3)} className="np-bk-ghost" disabled={submitting}><ArrowLeft size={16} /> Back</button>
                       <button type="submit" disabled={submitting} className="np-bk-primary sm:min-w-[300px]">
-                        {submitting ? <><Loader2 size={16} className="animate-spin" /> Processing…</> : (
+                        {submitting ? <><Loader2 size={16} className="animate-spin" /> Processing…</> : !currentCustomer() ? (
+                          <>Continue to Confirm <ArrowRight size={16} /></>
+                        ) : (
                           <>Confirm Booking{paymentMethod === 'online' && pricing.advancePercent > 0 ? ` & Pay ${fmt(pricing.advanceAmount)}` : ''} <ArrowRight size={16} /></>
                         )}
                       </button>
@@ -733,7 +848,7 @@ const Booking = () => {
         </section>
       </main>
 
-      <Footer />
+      <Footer hideCta />
 
       {confirmedId && pricing && (
         <ConfirmationModal bookingId={confirmedId} paymentMethod={paymentMethod} pricing={pricing}

@@ -666,7 +666,7 @@
 .np-bk-wa:hover { background: #F2FCF6; }
 .np-bk-slot { height: 44px; border-radius: 12px; border: 1px solid #EEDDE4; background: #fff; font-size: 13px; font-weight: 600; color: #2D2025; line-height: 1.1; transition: border-color .15s, background .15s; }
 .np-bk-slot:not(:disabled):hover { border-color: #D4145A; background: #FFF5F8; }
-.np-bk-slot.is-on { background: #D4145A; border-color: #D4145A; color: #fff; }
+.np-bk-slot.is-on, .np-bk-slot.is-on:not(:disabled):hover { background: #D4145A; border-color: #D4145A; color: #fff; }
 .np-bk-slot:disabled { background: #F3F0F1; color: #A8A1A6; border-color: #EEE8EA; cursor: not-allowed; text-decoration: line-through; }
 .np-bk-slot:disabled span { text-decoration: none; }
 .np-bk-cal [aria-selected="true"], .np-bk-cal .rdp-day_selected { background: #D4145A !important; color: #fff !important; }
@@ -674,4 +674,133 @@
 .np-bk button:focus-visible, .np-bk a:focus-visible, .np-bk input:focus-visible, .np-bk textarea:focus-visible { outline: 2px solid #D4145A; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .np-bk-svc, .np-bk-svc:hover, .np-bk-primary, .np-bk-primary:hover { transition: none; transform: none; }
+}
+
+/* ───────────── Login / Register (scoped: .np-auth) ───────────── */
+.np-auth { background:#FFF7F8; }
+.np-auth-hero {
+  position:relative; overflow:hidden; isolation:isolate;
+  background:#FDCDDC;
+  min-height:clamp(640px, 56.25vw, 900px);
+  padding:40px 0 96px;
+  display:flex; align-items:center;
+}
+.np-auth-photo {
+  position:absolute; inset:0; z-index:-1;
+  background:var(--np-auth-bg) left center / cover no-repeat;
+}
+.np-auth-grid {
+  position:relative; width:100%; max-width:1600px; margin:0 auto;
+  padding:0 clamp(20px, 3vw, 56px);
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,440px); gap:32px; align-items:center;
+}
+.np-auth-intro { display:none; }
+.np-auth-card {
+  grid-column:2;
+  background:rgba(255,255,255,.84);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.95);
+  border-radius:28px;
+  box-shadow:0 30px 60px -24px rgba(131,24,67,.38), 0 2px 0 rgba(255,255,255,.7) inset;
+  padding:32px 36px 28px;
+}
+.np-auth-wave { position:absolute; left:0; right:0; bottom:-1px; width:100%; height:70px; }
+
+/* Intro column — only where there is open pink space beside the model */
+@media (min-width:1536px) {
+  .np-auth-photo { background-position:-40px center; }
+  .np-auth-grid { grid-template-columns:minmax(0,1fr) 330px 440px; gap:36px; }
+  .np-auth-intro { display:block; grid-column:2; position:relative; }
+  .np-auth-intro::before {
+    content:""; position:absolute; inset:-40px -30px; z-index:-1;
+    background:radial-gradient(closest-side, rgba(255,240,245,.7), rgba(255,240,245,0));
+  }
+  .np-auth-card { grid-column:3; }
+}
+
+.np-auth-pill {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 16px; border-radius:999px;
+  background:rgba(255,255,255,.88); border:1px solid #F3DCE5;
+  color:#B51B57; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  box-shadow:0 6px 16px -10px rgba(131,24,67,.4);
+}
+.np-auth-pill svg { color:#C69A52; }
+.np-auth-h1 {
+  margin-top:18px; font-family:'Playfair Display', Georgia, serif;
+  font-size:clamp(2.4rem, 2.8vw, 3.2rem); line-height:1.08; font-weight:700; color:#29212A;
+}
+.np-auth-h1 span { font-family:inherit; color:#C2185B; }
+.np-auth-h1 i { font-style:normal; color:#F97316; }
+.np-auth-swash { display:block; width:78%; height:14px; margin-top:6px; }
+.np-auth-lead { margin-top:14px; color:#4B3A44; font-size:15px; line-height:1.6; }
+.np-auth-ctas { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+.np-auth-btn {
+  display:inline-flex; align-items:center; gap:8px; height:46px; padding:0 20px;
+  border-radius:999px; font-size:14px; font-weight:700; transition:transform .2s, box-shadow .2s, background .2s;
+}
+.np-auth-btn--primary { color:#fff; background:linear-gradient(135deg,#E91E63,#F97316); box-shadow:0 12px 24px -12px rgba(233,30,99,.7); }
+.np-auth-btn--primary:hover { transform:translateY(-1px); box-shadow:0 16px 28px -12px rgba(233,30,99,.8); }
+.np-auth-btn--ghost { color:#C2185B; background:rgba(255,255,255,.85); border:1.5px solid #F4B4CB; }
+.np-auth-btn--ghost:hover { background:#fff; }
+.np-auth-btn:focus-visible { outline:3px solid rgba(233,30,99,.45); outline-offset:2px; }
+.np-auth-feats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:26px; }
+.np-auth-feats li { display:flex; flex-direction:column; align-items:center; text-align:center; gap:7px; }
+.np-auth-feat-ic {
+  width:50px; height:50px; border-radius:999px; display:grid; place-items:center;
+  background:rgba(255,255,255,.9); border:1.5px solid #E8CFA0; color:#B51B57;
+  box-shadow:0 6px 14px -8px rgba(131,24,67,.4);
+}
+.np-auth-feat-tx { font-size:11.5px; font-weight:600; line-height:1.3; color:#3A2B33; }
+
+/* Card content */
+.np-auth-secure {
+  display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:999px;
+  background:#ECFDF3; border:1px solid #A7F3C7; color:#047857; font-size:12.5px; font-weight:700;
+}
+.np-auth-title {
+  margin-top:14px; font-family:'Playfair Display', Georgia, serif;
+  font-size:clamp(2rem, 2.4vw, 2.5rem); line-height:1.1; font-weight:700; color:#B0134F;
+}
+.np-auth-sub { margin-top:6px; color:#4B3A44; font-size:15px; }
+.np-auth-lotus { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px 0 18px; color:#E91E63; }
+.np-auth-lotus span { flex:1; max-width:120px; height:1px; background:linear-gradient(90deg,transparent,#F06292); }
+.np-auth-lotus span:last-child { background:linear-gradient(90deg,#F06292,transparent); }
+.np-auth-card label.np-auth-label {
+  display:block; margin-bottom:6px; font-size:12px; font-weight:800; letter-spacing:.06em;
+  text-transform:uppercase; color:#29212A;
+}
+.np-auth .np-auth-card input:not([type=checkbox]) {
+  height:48px; border-radius:16px; border-color:#F0D3DF; background:#fff; font-size:14.5px;
+}
+.np-auth .np-auth-card input:not([type=checkbox]):focus-visible { border-color:#E91E63; box-shadow:0 0 0 3px rgba(233,30,99,.15); }
+.np-auth-card .np-auth-submit {
+  width:100%; height:50px; border-radius:999px; color:#fff; font-weight:700; font-size:15px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  background:linear-gradient(90deg,#E91E63 0%,#F43F5E 55%,#F97316 100%);
+  box-shadow:0 14px 26px -14px rgba(233,30,99,.8); transition:transform .2s, box-shadow .2s, opacity .2s;
+}
+.np-auth-card .np-auth-submit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 18px 30px -14px rgba(233,30,99,.9); }
+.np-auth-card .np-auth-submit:disabled { opacity:.8; cursor:not-allowed; }
+.np-auth-card .np-auth-alt {
+  display:flex; align-items:center; justify-content:center; width:100%; height:50px; border-radius:999px;
+  border:1.5px solid #C2185B; color:#C2185B; font-weight:700; font-size:15px; background:rgba(255,255,255,.6);
+  transition:background .2s, color .2s;
+}
+.np-auth-card .np-auth-alt:hover { background:#C2185B; color:#fff; }
+.np-auth-card .np-auth-submit:focus-visible, .np-auth-card .np-auth-alt:focus-visible { outline:3px solid rgba(233,30,99,.45); outline-offset:2px; }
+.np-auth-divider { display:flex; align-items:center; gap:12px; font-size:13.5px; color:#4B3A44; font-weight:600; }
+.np-auth-divider::before, .np-auth-divider::after { content:""; flex:1; height:1px; background:#F0D3DF; }
+
+/* Tablet & mobile: photo becomes a banner, card floats up over it */
+@media (max-width:1023px) {
+  .np-auth-hero { display:block; min-height:0; padding:0 0 64px; background:#FFF7F8; }
+  .np-auth-photo { position:relative; inset:auto; height:clamp(240px, 52vw, 420px); background-position:22% 30%; }
+  .np-auth-photo::after { content:""; position:absolute; inset:auto 0 0 0; height:40%; background:linear-gradient(transparent,#FFF7F8); }
+  .np-auth-grid { display:block; margin-top:-70px; }
+  .np-auth-card { max-width:540px; margin:0 auto; padding:26px 22px 22px; background:rgba(255,255,255,.96); }
+  .np-auth-wave { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .np-auth-btn, .np-auth-submit, .np-auth-alt { transition:none; }
 }

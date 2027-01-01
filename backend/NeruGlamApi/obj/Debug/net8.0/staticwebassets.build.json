@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "NdJ6MkYxkeys94rawI/b7XrjQkZCnq5o307VWEpIsWI=",
+  "Hash": "k15iY7xM0fDrv9ii4CEhcJAnwb+g8llGcpl0nqez2Io=",
   "Source": "NeruGlamApi",
   "BasePath": "_content/NeruGlamApi",
   "Mode": "Default",
@@ -167,6 +167,25 @@
       "CopyToOutputDirectory": "Never",
       "CopyToPublishDirectory": "PreserveNewest",
       "OriginalItemSpec": "wwwroot\\uploads\\banners\\seed-spa-facial.webp"
+    },
+    {
+      "Identity": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\booking\\seed-booking-hero.webp",
+      "SourceId": "NeruGlamApi",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\",
+      "BasePath": "_content/NeruGlamApi",
+      "RelativePath": "uploads/booking/seed-booking-hero.webp",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\booking\\seed-booking-hero.webp"
     },
     {
       "Identity": "C:\\Neru Beauty Project\\neru-glam-booking-hub\\backend\\NeruGlamApi\\wwwroot\\uploads\\contact\\seed-contact-cta.webp",

@@ -30,6 +30,10 @@ export const authApi = {
 
   updateProfile: (email: string, name: string, phone: string, address: string) =>
     api.put<AuthResponse>('/api/auth/profile', { email, name, phone, address }),
+
+  /** Booking flow only: whether an account exists for this email (rate-limited on the server). */
+  checkEmail: (email: string) =>
+    api.post<{ exists: boolean }>('/api/auth/check-email', { email }),
 };
 
 /* ── Bookings ──────────────────────────────────────────────────────────── */
