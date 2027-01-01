@@ -34,6 +34,16 @@ export const authApi = {
   /** Booking flow only: whether an account exists for this email (rate-limited on the server). */
   checkEmail: (email: string) =>
     api.post<{ exists: boolean }>('/api/auth/check-email', { email }),
+
+  /* Forgot password: email → 6-digit code → new password */
+  forgotPassword: (email: string) =>
+    api.post<{ message: string; resendAfterSeconds: number; expiresInMinutes: number }>('/api/auth/forgot-password', { email }),
+
+  verifyResetCode: (email: string, code: string) =>
+    api.post<{ resetToken: string; expiresInMinutes: number }>('/api/auth/verify-reset-code', { email, code }),
+
+  resetPassword: (email: string, resetToken: string, newPassword: string) =>
+    api.post<{ message: string }>('/api/auth/reset-password', { email, resetToken, newPassword }),
 };
 
 /* ── Bookings ──────────────────────────────────────────────────────────── */

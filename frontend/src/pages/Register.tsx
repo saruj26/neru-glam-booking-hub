@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/use-toast";
 import AuthShell, { AuthLotus } from '@/components/auth/AuthShell';
-import { Eye, EyeOff, Mail, Lock, User, Phone, MapPin, ShieldCheck, Calendar, ArrowRight, Check } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Phone, ShieldCheck, Calendar, ArrowRight, Check } from 'lucide-react';
 
 /* ─── Schema — UNCHANGED (+ optional address) ────────────────────── */
 const formSchema = z.object({
@@ -96,10 +96,10 @@ const Register = () => {
   }
 
   return (
-    <AuthShell>
+    <AuthShell wide lead="Your beauty journey starts here. Create an account to book appointments, unlock exclusive offers, and get personalised beauty tips.">
       <div className="text-center">
-        <span className="np-auth-secure"><ShieldCheck size={14} aria-hidden="true" /> Free to Join · Secure Sign-up</span>
-        <h1 className="np-auth-title">Create Account</h1>
+        <span className="np-auth-secure"><ShieldCheck size={14} aria-hidden="true" /> Create Your Account</span>
+        <h1 className="np-auth-title">Register</h1>
         <p className="np-auth-sub">Join Neru Beauty and book your next look in minutes</p>
         <AuthLotus />
       </div>
@@ -112,102 +112,86 @@ const Register = () => {
       )}
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5" noValidate>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <FormField control={form.control} name="name" render={({ field }) => (
-                <FormItem>
-                  <label htmlFor="reg-name" className="np-auth-label">Full Name</label>
-                  <FormControl>
-                    <div className="relative">
-                      <User size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
-                      <Input id="reg-name" autoComplete="name" placeholder="Your full name" {...field} className="pl-11" />
-                    </div>
-                  </FormControl>
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="phone" render={({ field }) => (
-                <FormItem>
-                  <label htmlFor="reg-phone" className="np-auth-label">Phone Number</label>
-                  <FormControl>
-                    <div className="relative">
-                      <Phone size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
-                      <Input id="reg-phone" type="tel" autoComplete="tel" placeholder="+94 77 123 4567" {...field} className="pl-11" />
-                    </div>
-                  </FormControl>
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )} />
-          </div>
-              <FormField control={form.control} name="email" render={({ field }) => (
-                <FormItem>
-                  <label htmlFor="reg-email" className="np-auth-label">Email Address</label>
-                  <FormControl>
-                    <div className="relative">
-                      <Mail size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
-                      <Input id="reg-email" type="email" autoComplete="email" placeholder="your@email.com" {...field} className="pl-11" />
-                    </div>
-                  </FormControl>
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="address" render={({ field }) => (
-                <FormItem>
-                  <label htmlFor="reg-address" className="np-auth-label">Address <span className="normal-case font-medium text-gray-500 tracking-normal">(optional)</span></label>
-                  <FormControl>
-                    <div className="relative">
-                      <MapPin size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
-                      <Input id="reg-address" autoComplete="street-address" placeholder="Street, City" {...field} className="pl-11" />
-                    </div>
-                  </FormControl>
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <FormField control={form.control} name="password" render={({ field }) => (
-                <FormItem>
-                  <label htmlFor="reg-password" className="np-auth-label">Password</label>
-                  <FormControl>
-                    <div className="relative">
-                      <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
-                      <Input id="reg-password" type={showPwd ? 'text' : 'password'} autoComplete="new-password" placeholder="Min. 6 characters" {...field} className="pl-11 pr-11" />
-                      <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={showPwd ? 'Hide password' : 'Show password'} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
-                        {showPwd ? <EyeOff size={17} /> : <Eye size={17} />}
-                      </button>
-                    </div>
-                  </FormControl>
-                  {watchedPwd && (
-                    <div className="mt-1.5 space-y-1" aria-live="polite">
-                      <div className="flex gap-1">
-                        {strength.bars.map((filled, i) => (
-                          <div key={i} className="flex-1 h-1 rounded-full transition-colors" style={{ backgroundColor: filled ? strength.color : '#F0D3DF' }} />
-                        ))}
-                      </div>
-                      <p className="text-[11px] font-semibold" style={{ color: strength.color || '#9CA3AF' }}>{strength.label} password</p>
-                    </div>
-                  )}
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="confirmPassword" render={({ field }) => (
-                <FormItem>
-                  <label htmlFor="reg-confirmPassword" className="np-auth-label">Confirm Password</label>
-                  <FormControl>
-                    <div className="relative">
-                      <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
-                      <Input id="reg-confirmPassword" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter password" {...field} className="pl-11 pr-11" />
-                      <button type="button" onClick={() => setShowConfirm(!showConfirm)} aria-label={showConfirm ? 'Hide password' : 'Show password'} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-gray-500 hover:text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
-                        {showConfirm ? <EyeOff size={17} /> : <Eye size={17} />}
-                      </button>
-                    </div>
-                  </FormControl>
-                  <FormMessage className="text-xs" />
-                </FormItem>
-              )} />
-          </div>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="np-auth-regform" noValidate>
+          <FormField control={form.control} name="name" render={({ field }) => (
+            <FormItem className="np-auth-field">
+              <label htmlFor="reg-name" className="np-auth-label--plain">Full Name <span className="np-auth-req" aria-hidden="true">*</span></label>
+              <FormControl>
+                <div className="relative">
+                  <User size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="reg-name" autoComplete="name" aria-required="true" placeholder="Enter your full name" {...field} className="pl-12" />
+                </div>
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
+          <FormField control={form.control} name="phone" render={({ field }) => (
+            <FormItem className="np-auth-field">
+              <label htmlFor="reg-phone" className="np-auth-label--plain">Phone Number <span className="np-auth-req" aria-hidden="true">*</span></label>
+              <FormControl>
+                <div className="relative">
+                  <Phone size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="reg-phone" type="tel" autoComplete="tel" aria-required="true" placeholder="+94 77 123 4567" {...field} className="pl-12" />
+                </div>
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
+          <FormField control={form.control} name="email" render={({ field }) => (
+            <FormItem className="np-auth-field">
+              <label htmlFor="reg-email" className="np-auth-label--plain">Email Address <span className="np-auth-req" aria-hidden="true">*</span></label>
+              <FormControl>
+                <div className="relative">
+                  <Mail size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="reg-email" type="email" autoComplete="email" aria-required="true" placeholder="your@email.com" {...field} className="pl-12" />
+                </div>
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
+          <FormField control={form.control} name="password" render={({ field }) => (
+            <FormItem className="np-auth-field">
+              <label htmlFor="reg-password" className="np-auth-label--plain">Password <span className="np-auth-req" aria-hidden="true">*</span></label>
+              <FormControl>
+                <div className="relative">
+                  <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="reg-password" type={showPwd ? 'text' : 'password'} autoComplete="new-password" aria-required="true" placeholder="Create a password" {...field} className="pl-12 pr-12" />
+                  <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={showPwd ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-gray-600 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
+                    {showPwd ? <Eye size={18} /> : <EyeOff size={18} />}
+                  </button>
+                </div>
+              </FormControl>
+              {watchedPwd && (
+                <div className="mt-1 flex items-center gap-2" aria-live="polite">
+                  <div className="flex flex-1 gap-1">
+                    {strength.bars.map((filled, i) => (
+                      <div key={i} className="flex-1 h-1 rounded-full transition-colors" style={{ backgroundColor: filled ? strength.color : '#F0D3DF' }} />
+                    ))}
+                  </div>
+                  <span className="text-[11px] font-semibold" style={{ color: strength.color || '#9CA3AF' }}>{strength.label}</span>
+                </div>
+              )}
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
+          <FormField control={form.control} name="confirmPassword" render={({ field }) => (
+            <FormItem className="np-auth-field">
+              <label htmlFor="reg-confirmPassword" className="np-auth-label--plain">Confirm Password <span className="np-auth-req" aria-hidden="true">*</span></label>
+              <FormControl>
+                <div className="relative">
+                  <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+                  <Input id="reg-confirmPassword" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" aria-required="true" placeholder="Confirm your password" {...field} className="pl-12 pr-12" />
+                  <button type="button" onClick={() => setShowConfirm(!showConfirm)} aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-gray-600 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
+                    {showConfirm ? <Eye size={18} /> : <EyeOff size={18} />}
+                  </button>
+                </div>
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )} />
 
-          <button type="button" role="checkbox" aria-checked={agreed} onClick={() => setAgreed(!agreed)} className="flex items-start gap-2.5 text-left text-sm text-gray-700 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
-            <span className={`mt-0.5 w-[18px] h-[18px] rounded-[5px] flex-shrink-0 flex items-center justify-center border transition-colors ${agreed ? 'bg-[#E91E63] border-[#E91E63]' : 'border-gray-300 bg-white'}`}>
+          <button type="button" role="checkbox" aria-checked={agreed} onClick={() => setAgreed(!agreed)} className="flex items-center gap-2.5 text-left text-sm text-gray-700 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">
+            <span className={`w-[18px] h-[18px] rounded-[5px] flex-shrink-0 flex items-center justify-center border transition-colors ${agreed ? 'bg-[#E91E63] border-[#E91E63]' : 'border-gray-300 bg-white'}`}>
               {agreed && <Check size={12} className="text-white" />}
             </span>
             <span>I agree to the <strong className="font-bold text-[#C2185B]">Terms of Service</strong> and <strong className="font-bold text-[#C2185B]">Privacy Policy</strong></span>
@@ -223,14 +207,16 @@ const Register = () => {
                 Creating account…
               </>
             ) : (
-              <>Create My Account <ArrowRight size={17} /></>
+              <>Create Account <ArrowRight size={17} /></>
             )}
           </button>
         </form>
       </Form>
 
-      <p className="np-auth-divider my-4">Already a member?</p>
-      <Link to={bookingDraft ? '/login?from=booking' : '/login'} className="np-auth-alt">Sign In Instead</Link>
+      <p className="mt-3.5 text-center text-sm text-gray-700">
+        Already have an account?{' '}
+        <Link to={bookingDraft ? '/login?from=booking' : '/login'} className="font-bold text-[#C2185B] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400 rounded">Login</Link>
+      </p>
     </AuthShell>
   );
 };

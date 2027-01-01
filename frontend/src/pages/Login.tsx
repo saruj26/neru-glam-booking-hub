@@ -28,7 +28,7 @@ const Login = () => {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: bookingDraft?.email ?? '', password: '' },
+    defaultValues: { email: bookingDraft?.email ?? params.get('email') ?? '', password: '' },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
@@ -55,7 +55,7 @@ const Login = () => {
   }
 
   return (
-    <AuthShell>
+    <AuthShell lead="Your beauty journey continues here. Sign in to access your appointments, exclusive offers, and personalised beauty tips.">
       <div className="text-center">
         <span className="np-auth-secure"><ShieldCheck size={14} aria-hidden="true" /> SSL Secured Login</span>
         <h1 className="np-auth-title">Welcome Back</h1>

@@ -1,233 +1,258 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
-import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Mail, ArrowRight, ArrowLeft, CheckCircle, ShieldCheck } from 'lucide-react';
-import neruLogo from '@/assets/neru-logo-rose.png';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, Lock, Mail, MailCheck, ShieldCheck } from 'lucide-react';
+import AuthShell, { AuthLotus } from '@/components/auth/AuthShell';
+import { Input } from '@/components/ui/input';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import { toast } from '@/components/ui/use-toast';
+import { authApi } from '@/lib/apiService';
 
-const formSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address." }),
-});
+/* Forgot password: 1) email → 2) 6-digit code from the email → 3) new password → 4) done.
+   The server never reveals whether an email has an account. */
+
+type Step = 'email' | 'code' | 'password' | 'done';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const errMsg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+
+function strengthOf(p: string) {
+  let s = 0;
+  if (p.length >= 8) s++;
+  if (/[A-Z]/.test(p)) s++;
+  if (/[0-9]/.test(p)) s++;
+  if (/[^A-Za-z0-9]/.test(p)) s++;
+  return { s, label: ['', 'Weak', 'Fair', 'Good', 'Strong'][s], color: ['', '#F87171', '#FDBA74', '#60A5FA', '#34D399'][s] };
+}
+
+const Spinner = () => (
+  <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+  </svg>
+);
+
+const HEAD: Record<Step, { badge: string; title: string; sub: string }> = {
+  email:    { badge: 'Account Recovery', title: 'Forgot Password?', sub: "Enter your account email and we'll send you a 6-digit code." },
+  code:     { badge: 'Check Your Email', title: 'Enter the Code',   sub: 'We sent a 6-digit code to your email.' },
+  password: { badge: 'Almost Done',      title: 'New Password',     sub: 'Choose a new password for your account.' },
+  done:     { badge: 'All Set',          title: 'Password Reset',   sub: 'Your password has been changed successfully.' },
+};
 
 const ForgotPassword = () => {
+  const navigate = useNavigate();
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [token, setToken] = useState('');
+  const [pwd, setPwd] = useState('');
+  const [pwd2, setPwd2] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [showPwd2, setShowPwd2] = useState(false);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [sent, setSent]       = useState(false);
-  const [sentEmail, setSentEmail] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+  const [expiresMin, setExpiresMin] = useState(10);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: { email: '' },
-  });
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn(n => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    setLoading(true);
-    setTimeout(() => {
-      setSentEmail(values.email);
-      setSent(true);
+  const go = (s: Step) => { setError(''); setStep(s); };
+
+  async function sendCode(isResend = false) {
+    const e = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(e)) { setError('Please enter a valid email address.'); return; }
+    setLoading(true); setError('');
+    try {
+      const r = await authApi.forgotPassword(e);
+      setEmail(e);
+      setResendIn(r.resendAfterSeconds || 60);
+      setExpiresMin(r.expiresInMinutes || 10);
+      setCode('');
+      if (isResend) toast({ title: 'Code sent again', description: 'Use the newest code — earlier codes no longer work.' });
+      go('code');
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   }
 
+  async function verify(value = code) {
+    if (value.length !== 6) { setError('Please enter all 6 digits.'); return; }
+    setLoading(true); setError('');
+    try {
+      const r = await authApi.verifyResetCode(email, value);
+      setToken(r.resetToken);
+      go('password');
+    } catch (err) {
+      setError(errMsg(err));
+      setCode('');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function savePassword() {
+    if (pwd.length < 6) { setError('Password must be at least 6 characters.'); return; }
+    if (pwd !== pwd2) { setError("Passwords don't match."); return; }
+    setLoading(true); setError('');
+    try {
+      await authApi.resetPassword(email, token, pwd);
+      setPwd(''); setPwd2(''); setToken('');
+      go('done');
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const head = HEAD[step];
+  const st = strengthOf(pwd);
+  const eyeBtn = 'absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-gray-600 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400';
+
   return (
-    <div className="flex h-screen overflow-hidden">
+    <AuthShell lead="Locked out? No worries. Reset your password in three quick steps and get back to booking your beauty appointments.">
+      <div className="text-center">
+        <span className="np-auth-secure">
+          {step === 'done' ? <CheckCircle2 size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />} {head.badge}
+        </span>
+        <h1 className="np-auth-title">{head.title}</h1>
+        <p className="np-auth-sub">{head.sub}</p>
+        <AuthLotus />
+      </div>
 
-      {/* ── LEFT PANEL ──────────────────────────────────────────── */}
-      <div
-        className="hidden lg:flex lg:w-[45%] flex-col justify-between p-12 relative overflow-hidden"
-        style={{ background: 'linear-gradient(150deg,#831843 0%,#C2185B 40%,#F43F5E 75%,#C2410C 100%)' }}
-      >
-        <div className="absolute -top-28 -left-28 w-96 h-96 rounded-full opacity-[0.15]" style={{ background: 'radial-gradient(circle,#FDBA74,transparent)' }} />
-        <div className="absolute -bottom-36 -right-20 w-[30rem] h-[30rem] rounded-full opacity-10" style={{ background: 'radial-gradient(circle,#F9A8D4,transparent)' }} />
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=80')] bg-cover bg-center opacity-[0.12]" />
-
-        {/* logo */}
-        <Link to="/" className="relative z-10 inline-block self-start rounded-2xl px-4 py-2.5 shadow-lg" style={{ background: "#fff" }}>
-          <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
-        </Link>
-
-        {/* center */}
-        <div className="relative z-10 space-y-8">
-          <div>
-            <p className="text-orange-300 text-xs font-bold tracking-[0.2em] uppercase mb-4">Account Recovery</p>
-            <h2 className="text-4xl font-extrabold text-white leading-tight" style={{ fontFamily: "'Playfair Display',serif" }}>
-              Forgot Your<br />
-              <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(to right,#FDBA74,#FB923C)' }}>
-                Password?
-              </span>
-            </h2>
-            <p className="text-pink-200 mt-4 text-sm leading-relaxed max-w-xs">
-              No worries! Enter your registered email address and we'll send you a secure link to reset your password in minutes.
-            </p>
-          </div>
-
-          <ul className="space-y-4">
-            {[
-              { num: '01', text: 'Enter your registered email address' },
-              { num: '02', text: 'Check your inbox for the reset link' },
-              { num: '03', text: 'Set a new secure password'            },
-            ].map(({ num, text }) => (
-              <li key={num} className="flex items-center gap-3">
-                <div
-                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold text-orange-300"
-                  style={{ background: 'rgba(249,115,22,0.2)', border: '1px solid rgba(249,115,22,0.35)' }}
-                >
-                  {num}
-                </div>
-                <span className="text-pink-100 text-sm">{text}</span>
+      {/* Step indicator */}
+      {step !== 'done' && (
+        <ol className="np-fp-steps" aria-label="Progress">
+          {(['email', 'code', 'password'] as Step[]).map((s, i) => {
+            const idx = ['email', 'code', 'password'].indexOf(step);
+            return (
+              <li key={s} className={i < idx ? 'is-done' : i === idx ? 'is-on' : ''} aria-current={i === idx ? 'step' : undefined}>
+                <span>{i < idx ? '✓' : i + 1}</span>{['Email', 'Code', 'Password'][i]}
               </li>
-            ))}
-          </ul>
+            );
+          })}
+        </ol>
+      )}
 
-          <div className="pt-4 border-t border-white/15">
-            <p className="text-pink-200/70 text-xs italic leading-relaxed">
-              "Your security is our priority. Your data is always safe with us."
-            </p>
-            <p className="text-orange-300/70 text-[10px] mt-2">— Neru Beauty Security Team</p>
+      {error && (
+        <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>
+      )}
+
+      {/* 1 ─ Email */}
+      {step === 'email' && (
+        <form onSubmit={e => { e.preventDefault(); sendCode(); }} className="np-auth-regform" noValidate>
+          <div className="np-auth-field">
+            <label htmlFor="fp-email" className="np-auth-label--plain">Email Address <span className="np-auth-req" aria-hidden="true">*</span></label>
+            <div className="relative">
+              <Mail size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+              <Input id="fp-email" type="email" autoComplete="email" autoFocus placeholder="your@email.com" value={email}
+                onChange={e => setEmail(e.target.value)} className="pl-12" aria-invalid={!!error} />
+            </div>
           </div>
-        </div>
+          <button type="submit" disabled={loading} className="np-auth-submit">
+            {loading ? <><Spinner /> Sending code…</> : <>Send Code <ArrowRight size={17} /></>}
+          </button>
+        </form>
+      )}
 
-        {/* stats */}
-        <div className="relative z-10 grid grid-cols-3 gap-3">
-          {[['256-bit','Encryption'],['100%','Secure'],['24/7','Support']].map(([val, lbl]) => (
-            <div key={lbl} className="text-center p-3 rounded-xl" style={{ background: 'rgba(255,255,255,0.08)' }}>
-              <p className="text-orange-300 font-bold text-lg leading-none">{val}</p>
-              <p className="text-pink-200/60 text-[10px] mt-1">{lbl}</p>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* 2 ─ Code */}
+      {step === 'code' && (
+        <form onSubmit={e => { e.preventDefault(); verify(); }} className="np-auth-regform" noValidate>
+          <div className="np-fp-sentto">
+            <MailCheck size={18} aria-hidden="true" />
+            <span>If <b>{email}</b> has an account, a code is on its way. It expires in {expiresMin} minutes. Check your spam folder too.</span>
+          </div>
+          <div className="np-auth-field items-center">
+            <label htmlFor="fp-code" className="np-auth-label--plain self-start">6-digit code <span className="np-auth-req" aria-hidden="true">*</span></label>
+            <InputOTP id="fp-code" maxLength={6} pattern={REGEXP_ONLY_DIGITS} value={code} autoFocus
+              inputMode="numeric" autoComplete="one-time-code" aria-label="6-digit code"
+              onChange={v => { setCode(v); if (error) setError(''); }}
+              onComplete={(v: string) => verify(v)}
+              containerClassName="np-fp-otp justify-center">
+              <InputOTPGroup className="gap-2 sm:gap-2.5">
+                {[0, 1, 2, 3, 4, 5].map(i => <InputOTPSlot key={i} index={i} className="np-fp-slot" />)}
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+          <button type="submit" disabled={loading || code.length !== 6} className="np-auth-submit">
+            {loading ? <><Spinner /> Checking…</> : <>Verify Code <ArrowRight size={17} /></>}
+          </button>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <button type="button" onClick={() => { setCode(''); go('email'); }} className="np-fp-link inline-flex items-center gap-1">
+              <ArrowLeft size={14} /> Change email
+            </button>
+            {resendIn > 0
+              ? <span className="text-gray-500" aria-live="polite">Resend code in {resendIn}s</span>
+              : <button type="button" onClick={() => sendCode(true)} disabled={loading} className="np-fp-link">Resend code</button>}
+          </div>
+        </form>
+      )}
 
-      {/* ── RIGHT PANEL ─────────────────────────────────────────── */}
-      <div className="flex-1 flex items-center justify-center bg-[#FFF7F8] px-6 py-14 lg:px-14">
-        <div className="w-full max-w-[420px] space-y-8 animate-fade-in">
-
-          {/* mobile logo */}
-          <Link to="/" className="lg:hidden inline-block mb-2">
-            <img src={neruLogo} alt="Neru Beauty – Premium Salon" className="h-12 w-auto" />
-          </Link>
-
-          {!sent ? (
-            <>
-              <div>
-                <div className="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-                  <ShieldCheck size={12} /> Secure Password Reset
-                </div>
-                <h1 className="text-3xl font-extrabold text-neru-darkGray leading-tight" style={{ fontFamily: "'Playfair Display',serif" }}>
-                  Reset Password
-                </h1>
-                <p className="text-gray-500 text-sm mt-2">Enter your email and we'll send you a reset link</p>
-              </div>
-
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-                  <FormField control={form.control} name="email" render={({ field }) => (
-                    <FormItem>
-                      <label className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5 block">Email Address</label>
-                      <FormControl>
-                        <div className="relative">
-                          <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                          <Input
-                            placeholder="your@email.com"
-                            {...field}
-                            className="pl-10 h-12 rounded-xl border-gray-200 bg-white text-sm focus-visible:ring-2 focus-visible:ring-neru-rose/30 focus-visible:border-neru-rose/50 transition-all"
-                          />
-                        </div>
-                      </FormControl>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )} />
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full h-12 rounded-xl text-white font-semibold text-sm tracking-wide shadow-lg hover:shadow-xl hover:shadow-neru-rose/25 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 disabled:opacity-80 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                    style={{ background: loading ? '#E91E63' : 'linear-gradient(135deg,#E91E63 0%,#F43F5E 50%,#F97316 100%)' }}
-                  >
-                    {loading ? (
-                      <>
-                        <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                        </svg>
-                        Sending link…
-                      </>
-                    ) : (
-                      <>Send Reset Link <ArrowRight size={15} /></>
-                    )}
-                  </button>
-                </form>
-              </Form>
-
-              <div className="flex items-center gap-3 text-xs text-gray-300">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-gray-400">Remember your password?</span>
-                <div className="flex-1 h-px bg-gray-200" />
-              </div>
-
-              <Link
-                to="/login"
-                className="flex items-center justify-center gap-2 w-full h-12 rounded-xl border-2 border-neru-rose/25 text-neru-rose text-sm font-semibold hover:bg-neru-rose hover:text-white hover:border-neru-rose transition-all duration-200"
-              >
-                <ArrowLeft size={15} /> Back to Sign In
-              </Link>
-            </>
-          ) : (
-            /* ── Success state ── */
-            <div className="text-center space-y-6">
-              <div
-                className="w-20 h-20 rounded-full flex items-center justify-center mx-auto"
-                style={{ background: 'linear-gradient(135deg,#ECFDF5,#D1FAE5)', border: '2px solid #6EE7B7' }}
-              >
-                <CheckCircle size={40} className="text-emerald-500" />
-              </div>
-
-              <div>
-                <h1 className="text-3xl font-extrabold text-neru-darkGray leading-tight" style={{ fontFamily: "'Playfair Display',serif" }}>
-                  Check Your Email
-                </h1>
-                <p className="text-gray-500 text-sm mt-3 leading-relaxed">
-                  We've sent a password reset link to<br />
-                  <span className="font-semibold text-neru-darkGray">{sentEmail}</span>
-                </p>
-              </div>
-
-              <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-left space-y-2">
-                <p className="text-xs font-bold text-blue-800">What to do next:</p>
-                <ul className="space-y-1.5 text-xs text-blue-700">
-                  {[
-                    'Check your inbox (and spam folder)',
-                    'Click the reset link in the email',
-                    'Create a new secure password',
-                  ].map(s => (
-                    <li key={s} className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
-                      {s}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <button
-                onClick={() => { setSent(false); form.reset(); }}
-                className="text-sm text-neru-rose hover:underline font-medium"
-              >
-                Didn't receive the email? Try again
+      {/* 3 ─ New password */}
+      {step === 'password' && (
+        <form onSubmit={e => { e.preventDefault(); savePassword(); }} className="np-auth-regform" noValidate>
+          <div className="np-auth-field">
+            <label htmlFor="fp-pwd" className="np-auth-label--plain">New Password <span className="np-auth-req" aria-hidden="true">*</span></label>
+            <div className="relative">
+              <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+              <Input id="fp-pwd" type={showPwd ? 'text' : 'password'} autoComplete="new-password" autoFocus placeholder="Create a new password"
+                value={pwd} onChange={e => setPwd(e.target.value)} className="pl-12 pr-12" />
+              <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={showPwd ? 'Hide password' : 'Show password'} className={eyeBtn}>
+                {showPwd ? <Eye size={18} /> : <EyeOff size={18} />}
               </button>
-
-              <Link
-                to="/login"
-                className="flex items-center justify-center gap-2 w-full h-12 rounded-xl border-2 border-neru-rose/25 text-neru-rose text-sm font-semibold hover:bg-neru-rose hover:text-white hover:border-neru-rose transition-all duration-200"
-              >
-                <ArrowLeft size={15} /> Back to Sign In
-              </Link>
             </div>
-          )}
+            {pwd && (
+              <div className="flex items-center gap-2" aria-live="polite">
+                <div className="flex flex-1 gap-1">
+                  {[1, 2, 3, 4].map(n => <div key={n} className="flex-1 h-1 rounded-full" style={{ backgroundColor: st.s >= n ? st.color : '#F0D3DF' }} />)}
+                </div>
+                <span className="text-[11px] font-semibold leading-none" style={{ color: st.color || '#9CA3AF' }}>{st.label}</span>
+              </div>
+            )}
+          </div>
+          <div className="np-auth-field">
+            <label htmlFor="fp-pwd2" className="np-auth-label--plain">Confirm Password <span className="np-auth-req" aria-hidden="true">*</span></label>
+            <div className="relative">
+              <Lock size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
+              <Input id="fp-pwd2" type={showPwd2 ? 'text' : 'password'} autoComplete="new-password" placeholder="Confirm your new password"
+                value={pwd2} onChange={e => setPwd2(e.target.value)} className="pl-12 pr-12" />
+              <button type="button" onClick={() => setShowPwd2(!showPwd2)} aria-label={showPwd2 ? 'Hide confirm password' : 'Show confirm password'} className={eyeBtn}>
+                {showPwd2 ? <Eye size={18} /> : <EyeOff size={18} />}
+              </button>
+            </div>
+          </div>
+          <button type="submit" disabled={loading} className="np-auth-submit">
+            {loading ? <><Spinner /> Saving…</> : <>Reset Password <KeyRound size={17} /></>}
+          </button>
+        </form>
+      )}
+
+      {/* 4 ─ Done */}
+      {step === 'done' && (
+        <div className="text-center">
+          <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+            <CheckCircle2 size={32} aria-hidden="true" />
+          </div>
+          <p className="mb-4 text-sm text-gray-700">You can now log in with your new password. We've also sent a confirmation email.</p>
+          <button type="button" onClick={() => navigate(`/login?email=${encodeURIComponent(email)}`)} className="np-auth-submit">
+            Go to Login <ArrowRight size={17} />
+          </button>
         </div>
-      </div>
-    </div>
+      )}
+
+      {step !== 'done' && (
+        <p className="mt-3.5 text-center text-sm text-gray-700">
+          Remembered it?{' '}
+          <Link to="/login" className="font-bold text-[#C2185B] hover:underline rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400">Back to Login</Link>
+        </p>
+      )}
+    </AuthShell>
   );
 };
 

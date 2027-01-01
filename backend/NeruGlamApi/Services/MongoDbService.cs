@@ -65,8 +65,17 @@ public class MongoDbService
     public IMongoCollection<SiteSettings> SiteSettings =>
         _db.GetCollection<SiteSettings>("siteSettings");
 
+    public IMongoCollection<PasswordReset> PasswordResets =>
+        _db.GetCollection<PasswordReset>("passwordResets");
+
     private void EnsureIndexes()
     {
+        // Expired reset codes are deleted automatically an hour after they expire.
+        PasswordResets.Indexes.CreateOne(new CreateIndexModel<PasswordReset>(
+            Builders<PasswordReset>.IndexKeys.Ascending(r => r.ExpiresAt),
+            new CreateIndexOptions { ExpireAfter = TimeSpan.FromHours(1) }));
+        PasswordResets.Indexes.CreateOne(new CreateIndexModel<PasswordReset>(
+            Builders<PasswordReset>.IndexKeys.Ascending(r => r.Email).Descending(r => r.CreatedAt)));
         ContactMessages.Indexes.CreateOne(new CreateIndexModel<ContactMessage>(
             Builders<ContactMessage>.IndexKeys.Ascending(x => x.Email).Descending(x => x.CreatedAt)));
         ContactMessages.Indexes.CreateOne(new CreateIndexModel<ContactMessage>(

@@ -681,16 +681,18 @@
 .np-auth-hero {
   position:relative; overflow:hidden; isolation:isolate;
   background:#FDCDDC;
-  min-height:clamp(640px, 56.25vw, 900px);
-  padding:40px 0 96px;
+  /* Fill the visible screen under the header (68px) so the whole card is in view */
+  min-height:max(480px, calc(100vh - 68px));
+  min-height:max(480px, calc(100svh - 68px));
+  padding:28px 0 60px;
   display:flex; align-items:center;
 }
 .np-auth-photo {
   position:absolute; inset:0; z-index:-1;
-  background:var(--np-auth-bg) left center / cover no-repeat;
+  background:var(--np-auth-bg) center 30% / cover no-repeat;
 }
 .np-auth-grid {
-  position:relative; width:100%; max-width:1600px; margin:0 auto;
+  position:relative; z-index:2; width:100%; max-width:1920px; margin:0 auto;
   padding:0 clamp(20px, 3vw, 56px);
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,440px); gap:32px; align-items:center;
 }
@@ -704,54 +706,56 @@
   box-shadow:0 30px 60px -24px rgba(131,24,67,.38), 0 2px 0 rgba(255,255,255,.7) inset;
   padding:32px 36px 28px;
 }
-.np-auth-wave { position:absolute; left:0; right:0; bottom:-1px; width:100%; height:70px; }
+.np-auth-wave { position:absolute; left:0; right:0; bottom:-1px; width:100%; height:48px; pointer-events:none; }
 
-/* Intro column — only where there is open pink space beside the model */
-@media (min-width:1536px) {
-  .np-auth-photo { background-position:-40px center; }
-  .np-auth-grid { grid-template-columns:minmax(0,1fr) 330px 440px; gap:36px; }
-  .np-auth-intro { display:block; grid-column:2; position:relative; }
-  .np-auth-intro::before {
-    content:""; position:absolute; inset:-40px -30px; z-index:-1;
-    background:radial-gradient(closest-side, rgba(255,240,245,.7), rgba(255,240,245,0));
-  }
+/* Intro column on the left, model in the centre, card on the right */
+@media (min-width:1280px) {
+  .np-auth-grid { grid-template-columns:minmax(0,420px) minmax(0,1fr) 440px; gap:24px; }
+  .np-auth-intro { display:block; grid-column:1; position:relative; z-index:1; max-width:min(420px, 27vw); }
   .np-auth-card { grid-column:3; }
+}
+/* Register has paired fields: give its card more width so each input has room */
+.np-auth-hero.is-wide .np-auth-grid { grid-template-columns:minmax(0,1fr) minmax(0,500px); }
+@media (min-width:1280px) {
+  .np-auth-hero.is-wide .np-auth-grid { grid-template-columns:minmax(0,420px) minmax(0,1fr) 500px; }
+}
+@media (min-width:1024px) { .np-auth-hero.is-wide .np-auth-card { padding-left:38px; padding-right:38px; } }
+
+/* Mid-size desktops: no room for the intro, slide the model left so the card doesn't cover her */
+@media (min-width:1024px) and (max-width:1279px) {
+  .np-auth-photo { left:-22%; }
 }
 
 .np-auth-pill {
   display:inline-flex; align-items:center; gap:8px;
   padding:8px 16px; border-radius:999px;
   background:rgba(255,255,255,.88); border:1px solid #F3DCE5;
-  color:#B51B57; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:#B7791F; font-size:12.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
   box-shadow:0 6px 16px -10px rgba(131,24,67,.4);
 }
 .np-auth-pill svg { color:#C69A52; }
 .np-auth-h1 {
   margin-top:18px; font-family:'Playfair Display', Georgia, serif;
-  font-size:clamp(2.4rem, 2.8vw, 3.2rem); line-height:1.08; font-weight:700; color:#29212A;
+  font-size:clamp(2rem, 2.45vw, 3rem); line-height:1.12; font-weight:700; color:#29212A; white-space:nowrap;
 }
 .np-auth-h1 span { font-family:inherit; color:#C2185B; }
 .np-auth-h1 i { font-style:normal; color:#F97316; }
 .np-auth-swash { display:block; width:78%; height:14px; margin-top:6px; }
-.np-auth-lead { margin-top:14px; color:#4B3A44; font-size:15px; line-height:1.6; }
-.np-auth-ctas { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
-.np-auth-btn {
-  display:inline-flex; align-items:center; gap:8px; height:46px; padding:0 20px;
-  border-radius:999px; font-size:14px; font-weight:700; transition:transform .2s, box-shadow .2s, background .2s;
-}
-.np-auth-btn--primary { color:#fff; background:linear-gradient(135deg,#E91E63,#F97316); box-shadow:0 12px 24px -12px rgba(233,30,99,.7); }
-.np-auth-btn--primary:hover { transform:translateY(-1px); box-shadow:0 16px 28px -12px rgba(233,30,99,.8); }
-.np-auth-btn--ghost { color:#C2185B; background:rgba(255,255,255,.85); border:1.5px solid #F4B4CB; }
-.np-auth-btn--ghost:hover { background:#fff; }
-.np-auth-btn:focus-visible { outline:3px solid rgba(233,30,99,.45); outline-offset:2px; }
-.np-auth-feats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:26px; }
+.np-auth-lead { max-width:340px; margin-top:14px; color:#4B3A44; font-size:15px; line-height:1.6; }
+.np-auth-feats { display:flex; gap:clamp(18px,2vw,34px); margin-top:24px; }
 .np-auth-feats li { display:flex; flex-direction:column; align-items:center; text-align:center; gap:7px; }
 .np-auth-feat-ic {
   width:50px; height:50px; border-radius:999px; display:grid; place-items:center;
-  background:rgba(255,255,255,.9); border:1.5px solid #E8CFA0; color:#B51B57;
+  width:clamp(52px,3.6vw,62px); height:clamp(52px,3.6vw,62px);
+  background:rgba(255,255,255,.92); border:1.5px solid #F6C9D8; color:#E91E63;
   box-shadow:0 6px 14px -8px rgba(131,24,67,.4);
 }
-.np-auth-feat-tx { font-size:11.5px; font-weight:600; line-height:1.3; color:#3A2B33; }
+.np-auth-feat-tx { font-size:13px; font-weight:600; line-height:1.3; color:#3A2B33; }
+.np-auth-script { position:relative; margin-top:26px; padding-left:clamp(20px,3vw,56px); color:#3A2B33; font-family:'Great Vibes', cursive; font-size:clamp(1.7rem,2.1vw,2.3rem); line-height:1.15; transform:rotate(-5deg); transform-origin:left; }
+.np-auth-script span { display:block; font-family:inherit; }
+.np-auth-script-2 { padding-left:clamp(50px,5vw,88px); display:flex !important; align-items:center; gap:10px; }
+.np-auth-script-2 svg { color:#3A2B33; margin-top:-8px; }
+.np-auth-script-line { display:block; width:min(230px, 62%); height:18px; margin-top:-2px; margin-left:clamp(40px,4.5vw,80px); color:#3A2B33; }
 
 /* Card content */
 .np-auth-secure {
@@ -792,15 +796,133 @@
 .np-auth-divider { display:flex; align-items:center; gap:12px; font-size:13.5px; color:#4B3A44; font-weight:600; }
 .np-auth-divider::before, .np-auth-divider::after { content:""; flex:1; height:1px; background:#F0D3DF; }
 
+/* Register form: stacked full-width fields, sentence-case labels with required marks */
+.np-auth-regform { display:flex; flex-direction:column; gap:12px; }
+.np-auth-regform .np-auth-field { display:flex; flex-direction:column; gap:7px; }
+.np-auth-regform .np-auth-field > * { margin-top:0 !important; }
+.np-auth-label--plain { font-size:15px; font-weight:600; color:#29212A; line-height:1.2; }
+.np-auth-req { color:#E11D48; font-family:inherit; }
+.np-auth .np-auth-regform input:not([type=checkbox]) { height:44px; border-radius:12px; }
+.np-auth-regform .np-auth-submit { margin-top:2px; }
+.np-auth-regform .np-auth-field input { line-height:1.25; }
+
+/* Short desktop screens (laptops, browsers with display scaling): tighten the card */
+@media (min-width:1024px) and (max-height:860px) {
+  .np-auth-card { padding:22px 32px 20px; border-radius:24px; }
+  .np-auth-title { margin-top:10px; font-size:2rem; }
+  .np-auth-sub { margin-top:4px; font-size:14px; }
+  .np-auth-lotus { margin:6px 0 12px; }
+  .np-auth .np-auth-card input:not([type=checkbox]) { height:44px; }
+  .np-auth-card .np-auth-submit, .np-auth-card .np-auth-alt { height:46px; }
+  .np-auth-card form.space-y-4 > * + * { margin-top:.75rem; }
+  .np-auth-card form.space-y-3\.5 > * + * { margin-top:.6rem; }
+  .np-auth-card .np-auth-divider { margin:.75rem 0; }
+  .np-auth-regform { gap:10px; }
+  .np-auth-regform .np-auth-field { gap:6px; }
+  .np-auth-label--plain { font-size:14px; }
+  .np-auth .np-auth-regform input:not([type=checkbox]) { height:40px; }
+  .np-auth-hero.is-wide { padding-top:16px; padding-bottom:40px; }
+  .np-auth-h1 { font-size:clamp(1.9rem, 2.3vw, 2.6rem); }
+  .np-auth-pill { padding:6px 14px; }
+  .np-auth-lead { margin-top:10px; font-size:14.5px; }
+  .np-auth-feats { margin-top:18px; }
+  .np-auth-script { margin-top:16px; font-size:clamp(1.6rem,1.9vw,2.1rem); }
+}
+
+/* Forgot password */
+.np-fp-steps { display:flex; justify-content:center; gap:6px; margin:0 0 14px; }
+.np-fp-steps li { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#9CA3AF; }
+.np-fp-steps li + li::before { content:""; width:22px; height:1.5px; background:#F0D3DF; margin-right:2px; }
+.np-fp-steps li span { width:22px; height:22px; border-radius:999px; display:grid; place-items:center; font-size:11.5px; font-weight:800; border:1.5px solid #F0D3DF; background:#fff; color:#9CA3AF; font-family:inherit; }
+.np-fp-steps li.is-on { color:#B0134F; }
+.np-fp-steps li.is-on span { border-color:#E91E63; background:#E91E63; color:#fff; }
+.np-fp-steps li.is-done { color:#047857; }
+.np-fp-steps li.is-done span { border-color:#34D399; background:#ECFDF3; color:#047857; }
+.np-fp-sentto { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:14px; background:#FFF0F5; border:1px solid #F8CFDD; color:#5B2A3E; font-size:13px; line-height:1.45; }
+.np-fp-sentto svg { flex-shrink:0; color:#E91E63; margin-top:1px; }
+.np-fp-sentto b { word-break:break-all; font-family:inherit; }
+.np-fp-otp { width:100%; }
+.np-auth .np-fp-slot {
+  width:clamp(40px, 11vw, 52px); height:clamp(46px, 12vw, 56px);
+  border:1.5px solid #F0D3DF !important; border-radius:14px !important; background:#fff;
+  font-size:22px; font-weight:800; color:#29212A;
+}
+.np-auth .np-fp-slot.ring-2 { border-color:#E91E63 !important; box-shadow:0 0 0 3px rgba(233,30,99,.15); --tw-ring-shadow:0 0 #0000; }
+.np-fp-link { font-weight:700; color:#C2185B; border-radius:6px; min-height:32px; }
+.np-fp-link:hover { text-decoration:underline; }
+.np-fp-link:disabled { opacity:.5; }
+.np-fp-link:focus-visible { outline:2px solid rgba(233,30,99,.5); outline-offset:2px; }
+@media (max-width:1023px), (pointer:coarse) { .np-fp-link { min-height:44px; } }
+
+/* Desktop register: show each error beside its label (right side) so errors never add height */
+@media (min-width:1024px) {
+  .np-auth-regform .np-auth-field { display:grid; grid-template-columns:auto minmax(0,1fr); gap:7px 10px; align-items:end; }
+  .np-auth-regform .np-auth-field > * { grid-column:1 / -1; }
+  .np-auth-regform .np-auth-field > label { grid-column:1; grid-row:1; }
+  .np-auth-regform .np-auth-field > [id$="-form-item-message"] { grid-column:2; grid-row:1; text-align:right; font-size:11.5px; line-height:1.2; }
+}
+
+/* Register on laptop-height screens: keep the whole form on one screen, no scrolling */
+@media (min-width:1024px) and (max-height:820px) {
+  .np-auth-hero.is-wide { padding:10px 0 26px; }
+  .np-auth-hero.is-wide .np-auth-card { padding-top:16px; padding-bottom:14px; }
+  .np-auth-hero.is-wide .np-auth-secure { padding:3px 12px; font-size:12px; }
+  .np-auth-hero.is-wide .np-auth-title { margin-top:6px; font-size:1.8rem; }
+  .np-auth-hero.is-wide .np-auth-sub { margin-top:2px; font-size:13.5px; }
+  .np-auth-hero.is-wide .np-auth-lotus { margin:4px 0 8px; }
+  .np-auth-hero.is-wide .np-auth-lotus svg { width:28px; height:16px; }
+  .np-auth-hero.is-wide .np-auth-regform { gap:10px; }
+  .np-auth-hero.is-wide .np-auth-regform .np-auth-field { gap:6px 10px; }
+  .np-auth-hero.is-wide .np-auth-label--plain { font-size:13.5px; }
+  .np-auth-hero.is-wide .np-auth-regform input:not([type=checkbox]) { height:38px; }
+  .np-auth-hero.is-wide .np-auth-regform [id$="-form-item-message"] { font-size:11px; line-height:1.2; }
+  .np-auth-hero.is-wide .np-auth-submit { height:44px; }
+  .np-auth-hero.is-wide .np-auth-card > p:last-child { margin-top:10px; }
+}
+/* Very short screens: drop the decorative badge and lotus to save room */
+@media (min-width:1024px) and (max-height:690px) {
+  .np-auth-hero.is-wide .np-auth-secure, .np-auth-hero.is-wide .np-auth-lotus { display:none; }
+  .np-auth-hero.is-wide .np-auth-title { margin-top:0; }
+  .np-auth-hero.is-wide .np-auth-sub { margin-bottom:10px; }
+  .np-auth-hero.is-wide .np-auth-title { font-size:1.65rem; }
+  .np-auth-hero.is-wide .np-auth-regform input:not([type=checkbox]) { height:36px; }
+  .np-auth-hero.is-wide .np-auth-submit { height:42px; }
+  .np-auth-hero.is-wide { padding:6px 0 20px; }
+}
+
+@media (min-width:1024px) and (max-height:620px) {
+  .np-auth-hero.is-wide { padding:4px 0 12px; }
+  .np-auth-hero.is-wide .np-auth-card { padding-top:10px; padding-bottom:10px; }
+  .np-auth-hero.is-wide .np-auth-title { font-size:1.5rem; }
+  .np-auth-hero.is-wide .np-auth-sub { margin-bottom:8px; font-size:13px; }
+  .np-auth-hero.is-wide .np-auth-regform input:not([type=checkbox]) { height:34px; }
+  .np-auth-hero.is-wide .np-auth-submit { height:40px; }
+  .np-auth-hero.is-wide .np-auth-card > p:last-child { margin-top:8px; }
+  .np-auth-hero.is-wide .np-auth-field > [aria-live] span { line-height:1; }
+}
+
 /* Tablet & mobile: photo becomes a banner, card floats up over it */
-@media (max-width:1023px) {
+@media (max-width:1023px), (max-width:1200px) and (orientation:portrait) {
   .np-auth-hero { display:block; min-height:0; padding:0 0 64px; background:#FFF7F8; }
-  .np-auth-photo { position:relative; inset:auto; height:clamp(240px, 52vw, 420px); background-position:22% 30%; }
+  .np-auth-photo { position:relative; inset:auto; height:clamp(240px, 52vw, 540px); background-position:50% 22%; }
   .np-auth-photo::after { content:""; position:absolute; inset:auto 0 0 0; height:40%; background:linear-gradient(transparent,#FFF7F8); }
   .np-auth-grid { display:block; margin-top:-70px; }
   .np-auth-card { max-width:540px; margin:0 auto; padding:26px 22px 22px; background:rgba(255,255,255,.96); }
   .np-auth-wave { display:none; }
 }
+/* Touch screens: 16px input text (stops iOS Safari zooming on focus) and 44px tap targets */
+@media (max-width:1023px) {
+  .np-auth .np-auth-card input:not([type=checkbox]),
+  .np-auth .np-auth-regform input:not([type=checkbox]) { height:48px; }
+}
+@media (max-width:1023px), (pointer:coarse) {
+  .np-auth .np-auth-card input:not([type=checkbox]),
+  .np-auth .np-auth-regform input:not([type=checkbox]) { font-size:16px; }
+  .np-auth-card button[aria-label$="password"] { width:44px; height:44px; right:2px; display:grid; place-items:center; }
+  .np-auth-card button[role=checkbox] { min-height:44px; }
+  .np-auth-card a:not(.np-auth-alt) { display:inline-flex; align-items:center; min-height:44px; padding:0 4px; }
+}
+
 @media (prefers-reduced-motion:reduce) {
-  .np-auth-btn, .np-auth-submit, .np-auth-alt { transition:none; }
+  .np-auth-submit, .np-auth-alt { transition:none; }
 }

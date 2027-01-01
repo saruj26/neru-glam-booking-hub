@@ -15,6 +15,7 @@ builder.Services.AddControllers()
 builder.Services.AddSingleton<MongoDbService>();
 builder.Services.AddSingleton<JwtService>();
 builder.Services.AddSingleton<MediaStorageService>();
+builder.Services.AddSingleton<EmailService>();
 
 // ── CORS (allow React frontend on port 8080 and 5173) ────────────────────
 builder.Services.AddCors(opts =>
@@ -64,6 +65,11 @@ builder.Services.AddRateLimiter(opts =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 8, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
     opts.AddPolicy("auth", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+    // Forgot-password: sending codes, and guessing codes, are limited per IP.
+    opts.AddPolicy("reset-send", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
+    opts.AddPolicy("reset-verify", c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
 });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
