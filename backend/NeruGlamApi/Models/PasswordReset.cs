@@ -4,7 +4,7 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace NeruGlamApi.Models;
 
 /// <summary>
-/// One "forgot password" attempt. Only HMAC hashes of the 6-digit code and of the
+/// One "forgot password" attempt. Only HMAC hashes of the 4-digit code and of the
 /// follow-up reset token are stored — never the values themselves.
 /// Documents are removed automatically by a TTL index shortly after they expire.
 /// </summary>

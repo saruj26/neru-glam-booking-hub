@@ -28,14 +28,15 @@ public class AuthController : ControllerBase
         _log = log;
     }
 
-    /* ── Forgot password: email → 6-digit code → new password ────────────── */
+    /* ── Forgot password: email → 4-digit code → new password ────────────── */
 
     private const int CodeMinutes = 10;        // code lifetime
     private const int TokenMinutes = 15;       // time allowed to set the new password after verifying
-    private const int MaxCodeAttempts = 5;     // wrong guesses before the code is burned
+    private const int CodeLength = 4;
+    private const int MaxCodeAttempts = 5;     // wrong guesses before the code is burned (5 of 10,000)
     private const int ResendSeconds = 60;      // minimum gap between codes for one email
     private const int MaxCodesPerHour = 5;
-    private const string GenericSent = "If an account exists for this email, we've sent a 6-digit code to it.";
+    private const string GenericSent = "If an account exists for this email, we've sent a 4-digit verification code to it.";
     private const string BadCode = "That code is incorrect or has expired. Please check it or request a new one.";
 
     public record ForgotPasswordRequest(string? Email);
@@ -85,7 +86,7 @@ public class AuthController : ControllerBase
                 await _db.PasswordResets.UpdateManyAsync(r => r.Email == email && !r.Used,
                     Builders<PasswordReset>.Update.Set(r => r.Used, true));
 
-                var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+                var code = RandomNumberGenerator.GetInt32(0, 10_000).ToString("D4");
                 await _db.PasswordResets.InsertOneAsync(new PasswordReset
                 {
                     Email = email,
@@ -107,10 +108,10 @@ public class AuthController : ControllerBase
         var wait = TimeSpan.FromMilliseconds(700) - (DateTime.UtcNow - started);
         if (wait > TimeSpan.Zero) await Task.Delay(wait);
         Response.Headers.CacheControl = "no-store";
-        return Ok(new { message = GenericSent, resendAfterSeconds = ResendSeconds, expiresInMinutes = CodeMinutes });
+        return Ok(new { message = GenericSent, resendAfterSeconds = ResendSeconds, expiresInMinutes = CodeMinutes, codeLength = CodeLength });
     }
 
-    /// <summary>Step 2. Checks the 6-digit code and hands back a short-lived reset token.</summary>
+    /// <summary>Step 2. Checks the 4-digit code and hands back a short-lived reset token.</summary>
     [HttpPost("verify-reset-code")]
     [EnableRateLimiting("reset-verify")]
     public async Task<IActionResult> VerifyResetCode([FromBody] VerifyResetCodeRequest req)
@@ -118,8 +119,8 @@ public class AuthController : ControllerBase
         var email = NormEmail(req.Email);
         var code = (req.Code ?? "").Trim();
         Response.Headers.CacheControl = "no-store";
-        if (code.Length != 6 || !code.All(char.IsDigit))
-            return BadRequest(new { message = "Please enter the 6-digit code from the email." });
+        if (code.Length != CodeLength || !code.All(char.IsDigit))
+            return BadRequest(new { message = "Please enter the 4-digit code from the email." });
 
         var now = DateTime.UtcNow;
         var reset = await _db.PasswordResets.Find(r => r.Email == email && !r.Used && r.ExpiresAt > now)

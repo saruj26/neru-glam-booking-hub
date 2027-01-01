@@ -91,15 +91,15 @@ public class EmailService
         var safeName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(name) ? "there" : name);
         var html = Layout("Reset your password", $"""
             <p style="margin:0 0 14px;font-size:15px;line-height:1.6">Hi {safeName},</p>
-            <p style="margin:0 0 18px;font-size:15px;line-height:1.6">Use this code to reset your Neru Beauty password:</p>
+            <p style="margin:0 0 18px;font-size:15px;line-height:1.6">Use this 4-digit verification code to reset your Neru Beauty password:</p>
             <div style="text-align:center;margin:0 0 18px">
-              <span style="display:inline-block;padding:14px 22px;border-radius:14px;background:#FFF0F5;border:1px dashed #E91E63;font-size:32px;font-weight:bold;letter-spacing:10px;color:#B0134F;font-family:'Courier New',monospace">{code}</span>
+              <span style="display:inline-block;padding:14px 22px;border-radius:14px;background:#FFF0F5;border:1px dashed #E91E63;font-size:36px;font-weight:bold;letter-spacing:14px;color:#B0134F;font-family:'Courier New',monospace">{code}</span>
             </div>
             <p style="margin:0 0 10px;font-size:14px;line-height:1.6">This code expires in <b>{minutes} minutes</b> and can only be used once.</p>
             <p style="margin:0;font-size:13px;line-height:1.6;color:#6B7280">If you didn't ask to reset your password, you can ignore this email — your password won't change. Never share this code with anyone.</p>
             """);
-        var text = $"Hi {name},\n\nYour Neru Beauty password reset code is: {code}\n\nIt expires in {minutes} minutes and can only be used once.\nIf you didn't request this, ignore this email — your password won't change.\n";
-        return ("Your Neru Beauty password reset code: " + code, html, text);
+        var text = $"Hi {name},\n\nYour Neru Beauty verification code is: {code}\n\nIt expires in {minutes} minutes and can only be used once.\nIf you didn't request this, ignore this email — your password won't change.\n";
+        return ("Your Neru Beauty verification code: " + code, html, text);
     }
 
     public static (string Subject, string Html, string Text) PasswordChangedEmail(string name)

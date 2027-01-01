@@ -35,9 +35,9 @@ export const authApi = {
   checkEmail: (email: string) =>
     api.post<{ exists: boolean }>('/api/auth/check-email', { email }),
 
-  /* Forgot password: email → 6-digit code → new password */
+  /* Forgot password: email → 4-digit code → new password */
   forgotPassword: (email: string) =>
-    api.post<{ message: string; resendAfterSeconds: number; expiresInMinutes: number }>('/api/auth/forgot-password', { email }),
+    api.post<{ message: string; resendAfterSeconds: number; expiresInMinutes: number; codeLength?: number }>('/api/auth/forgot-password', { email }),
 
   verifyResetCode: (email: string, code: string) =>
     api.post<{ resetToken: string; expiresInMinutes: number }>('/api/auth/verify-reset-code', { email, code }),

@@ -829,31 +829,6 @@
   .np-auth-script { margin-top:16px; font-size:clamp(1.6rem,1.9vw,2.1rem); }
 }
 
-/* Forgot password */
-.np-fp-steps { display:flex; justify-content:center; gap:6px; margin:0 0 14px; }
-.np-fp-steps li { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:#9CA3AF; }
-.np-fp-steps li + li::before { content:""; width:22px; height:1.5px; background:#F0D3DF; margin-right:2px; }
-.np-fp-steps li span { width:22px; height:22px; border-radius:999px; display:grid; place-items:center; font-size:11.5px; font-weight:800; border:1.5px solid #F0D3DF; background:#fff; color:#9CA3AF; font-family:inherit; }
-.np-fp-steps li.is-on { color:#B0134F; }
-.np-fp-steps li.is-on span { border-color:#E91E63; background:#E91E63; color:#fff; }
-.np-fp-steps li.is-done { color:#047857; }
-.np-fp-steps li.is-done span { border-color:#34D399; background:#ECFDF3; color:#047857; }
-.np-fp-sentto { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:14px; background:#FFF0F5; border:1px solid #F8CFDD; color:#5B2A3E; font-size:13px; line-height:1.45; }
-.np-fp-sentto svg { flex-shrink:0; color:#E91E63; margin-top:1px; }
-.np-fp-sentto b { word-break:break-all; font-family:inherit; }
-.np-fp-otp { width:100%; }
-.np-auth .np-fp-slot {
-  width:clamp(40px, 11vw, 52px); height:clamp(46px, 12vw, 56px);
-  border:1.5px solid #F0D3DF !important; border-radius:14px !important; background:#fff;
-  font-size:22px; font-weight:800; color:#29212A;
-}
-.np-auth .np-fp-slot.ring-2 { border-color:#E91E63 !important; box-shadow:0 0 0 3px rgba(233,30,99,.15); --tw-ring-shadow:0 0 #0000; }
-.np-fp-link { font-weight:700; color:#C2185B; border-radius:6px; min-height:32px; }
-.np-fp-link:hover { text-decoration:underline; }
-.np-fp-link:disabled { opacity:.5; }
-.np-fp-link:focus-visible { outline:2px solid rgba(233,30,99,.5); outline-offset:2px; }
-@media (max-width:1023px), (pointer:coarse) { .np-fp-link { min-height:44px; } }
-
 /* Desktop register: show each error beside its label (right side) so errors never add height */
 @media (min-width:1024px) {
   .np-auth-regform .np-auth-field { display:grid; grid-template-columns:auto minmax(0,1fr); gap:7px 10px; align-items:end; }
@@ -925,4 +900,217 @@
 
 @media (prefers-reduced-motion:reduce) {
   .np-auth-submit, .np-auth-alt { transition:none; }
+}
+
+/* ───────────── Forgot Password (scoped: .np-fp2) — bridal arch + rounded vanity card ───────────── */
+.np-fp2 {
+  --fp-rose:#C2185B; --fp-pink:#E91E63; --fp-orange:#F97316; --fp-plum:#2E1A24; --fp-gold:#C69A52; --fp-brown:#8A5A1C;
+  --fp-line:#F3DCE5; --fp-ink:#29212A; --fp-muted:#5E4E57;
+  position:relative; overflow:hidden; isolation:isolate;
+  background:linear-gradient(165deg,#FCE4EC 0%,#FDEFF3 45%,#FFF1EA 100%);
+  min-height:max(560px, calc(100vh - 68px));
+  display:flex; align-items:center; justify-content:center;
+  padding:clamp(56px, 8vh, 84px) 16px clamp(28px, 5vh, 52px);
+}
+.np-fp2-bg { position:absolute; inset:0; z-index:-1; pointer-events:none; }
+.np-fp2-glow { position:absolute; border-radius:50%; filter:blur(70px); opacity:.6; }
+.np-fp2-glow.g1 { width:520px; height:520px; left:-160px; top:-120px; background:#F8BBD0; }
+.np-fp2-glow.g2 { width:460px; height:460px; right:-120px; bottom:-160px; background:#FFE0CC; }
+.np-fp2-arc { position:absolute; fill:none; stroke:var(--fp-gold); stroke-width:.5; opacity:.55; }
+.np-fp2-arc.a1 { width:min(30vw,420px); left:-10vw; bottom:-6vw; }
+.np-fp2-arc.a2 { width:min(28vw,400px); right:-9vw; top:4vh; }
+.np-fp2-petal { position:absolute; width:26px; fill:#F06292; opacity:.8; filter:drop-shadow(0 4px 6px rgba(194,24,91,.25)); animation:npFpFloat 7s ease-in-out infinite; }
+.np-fp2-petal.p1 { left:9%; top:22%; transform:rotate(20deg); }
+.np-fp2-petal.p2 { left:5%; top:52%; width:20px; transform:rotate(-60deg); animation-delay:-2s; }
+.np-fp2-petal.p3 { left:43%; top:18%; width:22px; transform:rotate(-40deg); animation-delay:-3.5s; }
+.np-fp2-petal.p4 { left:46%; top:50%; transform:rotate(-20deg); animation-delay:-1.2s; }
+.np-fp2-petal.p5 { left:44%; top:76%; width:22px; transform:rotate(-30deg); animation-delay:-4.6s; }
+.np-fp2-lily-tr { position:absolute; right:0; top:0; width:min(18vw,260px); }
+
+.np-fp2-stage { width:100%; display:flex; flex-direction:column; align-items:center; gap:28px; }
+
+/* Rounded "vanity" card with a gold hairline and a medallion on top */
+.np-fp2-card {
+  position:relative; width:min(100%, 560px);
+  background:linear-gradient(180deg,#FFFDFB,#FFF8F6);
+  border-radius:56px; border:1.5px solid rgba(198,154,82,.55);
+  padding:62px clamp(22px, 5vw, 56px) 30px;
+  box-shadow:0 40px 80px -44px rgba(131,24,67,.5), 0 0 0 8px rgba(255,255,255,.55);
+}
+.np-fp2-card::before {
+  content:""; position:absolute; inset:8px; border-radius:48px;
+  border:1px solid rgba(198,154,82,.28); pointer-events:none;
+}
+.np-fp2-medal {
+  position:absolute; left:50%; top:0; transform:translate(-50%,-50%);
+  width:84px; height:84px; border-radius:50%; display:grid; place-items:center; color:#fff;
+  background:radial-gradient(circle at 30% 25%,#FF5C8A,var(--fp-pink) 45%,#F4511E);
+  box-shadow:0 0 0 6px #FFF6F3, 0 0 0 8px rgba(198,154,82,.6), 0 16px 30px -10px rgba(233,30,99,.6);
+  animation:npFpPop .5s cubic-bezier(.2,1.4,.4,1);
+}
+.np-fp2-progress { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 auto 16px; max-width:240px; }
+.np-fp2-progress div { display:flex; flex-direction:column; align-items:center; gap:5px; }
+.np-fp2-progress i { display:block; width:100%; height:3px; border-radius:3px; background:var(--fp-line); position:relative; overflow:hidden; }
+.np-fp2-progress i::after { content:""; position:absolute; inset:0; width:0; background:linear-gradient(90deg,var(--fp-pink),var(--fp-orange)); transition:width .5s ease; }
+.np-fp2-progress .is-done i::after, .np-fp2-progress .is-on i::after { width:100%; }
+.np-fp2-progress span { font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#B9A3AD; }
+.np-fp2-progress .is-on span { color:var(--fp-rose); }
+.np-fp2-progress .is-done span { color:var(--fp-plum); }
+
+.np-fp2-step.fwd { animation:npFpInR .45s cubic-bezier(.2,.8,.2,1); }
+.np-fp2-step.back { animation:npFpInL .45s cubic-bezier(.2,.8,.2,1); }
+.np-fp2-h1 { text-align:center; font-family:'Playfair Display', Georgia, serif; font-weight:600; font-size:clamp(1.8rem, 3.1vw, 2.6rem); line-height:1.12; color:var(--fp-plum); }
+.np-fp2-h1 em { font-family:inherit; font-style:italic; font-weight:700; color:var(--fp-rose); }
+.np-fp2-bar { display:block; width:46px; height:3px; margin:12px auto 0; border-radius:3px; background:linear-gradient(90deg,#B8862F,#E0B15E); }
+.np-fp2-lead { margin:12px auto 0; max-width:400px; text-align:center; font-size:15.5px; line-height:1.6; color:var(--fp-muted); }
+.np-fp2-lead b { font-family:inherit; color:var(--fp-plum); }
+.np-fp2-email { display:block; margin:2px 0; overflow-wrap:anywhere; }
+.np-fp2-lotus { display:flex; align-items:center; justify-content:center; gap:12px; margin:12px auto 6px; color:var(--fp-rose); }
+.np-fp2-lotus i { width:min(120px, 22%); height:1px; background:linear-gradient(90deg,transparent,rgba(194,24,91,.45)); }
+.np-fp2-lotus i:last-child { transform:scaleX(-1); }
+.np-fp2-lotus svg { width:30px; height:20px; }
+.np-fp2-step form { margin-top:16px; }
+.np-fp2-lotus + form { margin-top:6px; }
+
+.np-fp2-label { display:block; margin:0 0 8px 2px; font-size:14.5px; font-weight:700; color:var(--fp-ink); }
+.np-fp2-field {
+  position:relative; display:flex; align-items:center; gap:12px; height:56px; padding:0 14px 0 20px;
+  border-radius:18px; background:#fff; border:1.5px solid #F2C6D6;
+  transition:border-color .2s, box-shadow .2s;
+}
+.np-fp2-field svg { flex-shrink:0; color:var(--fp-rose); }
+.np-fp2-field input { flex:1; min-width:0; height:100%; background:transparent; border:0; outline:0; font-size:15.5px; color:var(--fp-ink); }
+.np-fp2-field input::placeholder { color:#A8979F; }
+.np-fp2-field:focus-within { border-color:var(--fp-pink); box-shadow:0 0 0 4px rgba(233,30,99,.12); }
+.np-fp2-field.has-error, .np-fp2-otpwrap.has-error { animation:npFpShake .35s; }
+.np-fp2-field.has-error { border-color:#F87171; }
+.np-fp2-eye { display:grid; place-items:center; width:38px; height:38px; margin-right:-6px; border-radius:50%; color:#8C6B7A; }
+.np-fp2-eye svg { color:inherit; }
+.np-fp2-eye:hover { background:#FDE7EE; }
+.np-fp2-eye:focus-visible { outline:2px solid var(--fp-pink); outline-offset:1px; }
+.np-fp2-error { margin-top:8px; font-size:13px; color:#DC2626; }
+
+.np-fp2-btn {
+  margin-top:18px; width:100%; height:58px; border-radius:999px; color:#fff; font-size:16.5px; font-weight:700; letter-spacing:.01em;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  background:linear-gradient(90deg,#E8176B,#F4511E 80%,var(--fp-orange)); background-size:150% 100%; background-position:0 0;
+  box-shadow:0 18px 30px -16px rgba(233,30,99,.8);
+  transition:background-position .4s ease, transform .2s ease, box-shadow .2s ease, opacity .2s;
+}
+.np-fp2-btn:hover:not(:disabled) { background-position:100% 0; transform:translateY(-1px); }
+.np-fp2-btn:disabled { opacity:.55; cursor:not-allowed; box-shadow:none; }
+.np-fp2-btn:focus-visible { outline:3px solid rgba(233,30,99,.45); outline-offset:3px; }
+.np-fp2-or { display:flex; align-items:center; gap:14px; margin:14px 0; color:#7A6770; font-size:14px; }
+.np-fp2-or i { flex:1; height:1px; background:#EBD3DC; }
+.np-fp2-ghost {
+  display:flex; align-items:center; justify-content:center; gap:10px; width:100%; height:56px; border-radius:999px;
+  border:1.5px solid var(--fp-rose); color:var(--fp-rose); font-size:16px; font-weight:700; background:transparent;
+  transition:background .2s, color .2s;
+}
+.np-fp2-ghost:hover { background:#FDE7EE; }
+.np-fp2-ghost:focus-visible { outline:3px solid rgba(233,30,99,.35); outline-offset:3px; }
+
+/* 4-digit code */
+.np-fp2-otp { gap:clamp(10px, 3vw, 16px); }
+.np-fp2 .np-fp2-slot {
+  width:clamp(56px, 16vw, 68px); height:clamp(62px, 17vw, 72px);
+  border:1.5px solid #F2C6D6 !important; border-radius:18px !important; background:#fff;
+  font-family:'Playfair Display', Georgia, serif; font-size:30px; font-weight:700; color:var(--fp-plum);
+  transition:box-shadow .2s, border-color .2s, transform .2s;
+}
+.np-fp2 .np-fp2-slot.ring-2 { --tw-ring-shadow:0 0 #0000; border-color:var(--fp-pink) !important; box-shadow:0 0 0 4px rgba(233,30,99,.12); transform:translateY(-2px); }
+.np-fp2-otpwrap.has-error .np-fp2-slot { border-color:#F87171 !important; }
+.np-fp2-timer { margin-top:12px; text-align:center; font-size:13px; color:var(--fp-muted); }
+.np-fp2-timer b { font-family:inherit; color:var(--fp-rose); font-variant-numeric:tabular-nums; }
+.np-fp2-timer.is-out { color:#DC2626; }
+.np-fp2-row { margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13.5px; }
+.np-fp2-text { display:inline-flex; align-items:center; gap:5px; min-height:36px; font-weight:700; color:var(--fp-rose); border-radius:8px; }
+.np-fp2-text:hover { text-decoration:underline; }
+.np-fp2-text:disabled { opacity:.5; }
+.np-fp2-text:focus-visible { outline:2px solid var(--fp-pink); outline-offset:2px; }
+.np-fp2-muted { color:#9C8791; font-variant-numeric:tabular-nums; }
+
+/* Password */
+.np-fp2-meter { display:flex; align-items:center; gap:10px; margin:8px 2px 12px; }
+.np-fp2-meter div { flex:1; height:4px; border-radius:4px; background:var(--fp-line); overflow:hidden; }
+.np-fp2-meter i { display:block; height:100%; border-radius:4px; transition:width .35s ease, background .35s; }
+.np-fp2-meter span { min-width:62px; text-align:right; font-size:11.5px; font-weight:700; color:#B9A3AD; }
+.np-fp2-rules { margin:12px 2px 0; display:grid; gap:5px; }
+.np-fp2-rules li { display:flex; align-items:center; gap:8px; font-size:12.5px; color:#9C8791; transition:color .2s; }
+.np-fp2-rules li svg { width:16px; height:16px; padding:2px; border-radius:50%; background:var(--fp-line); color:#fff; transition:background .2s; }
+.np-fp2-rules li.is-ok { color:#047857; }
+.np-fp2-rules li.is-ok svg { background:#10B981; }
+
+/* Bridal portrait in a double gold arch */
+.np-fp2-visual { position:relative; width:min(100%, 420px); aspect-ratio:490/600; animation:npFpRise .7s cubic-bezier(.2,.8,.2,1) both; }
+.np-fp2-visual::before {
+  content:""; position:absolute; inset:-12px; border-radius:50% 50% 40px 40px / 40% 40% 40px 40px;
+  border:1.5px solid rgba(198,154,82,.75); pointer-events:none;
+}
+.np-fp2-photo {
+  position:absolute; inset:0; overflow:hidden; border-radius:50% 50% 28px 28px / 40.8% 40.8% 28px 28px;
+  border:5px solid #FFFAF7; box-shadow:0 36px 70px -40px rgba(131,24,67,.6);
+  background:#F8C8D6;
+}
+.np-fp2-photo img { width:100%; height:100%; object-fit:cover; object-position:50% 0; transform:scale(1.14); transform-origin:50% 12%; }
+.np-fp2-ribbon {
+  position:absolute; left:12%; right:7%; bottom:4%; z-index:2; text-align:center;
+  padding:14px 16px 10px; border-radius:40px 40px 34px 34px;
+  background:rgba(255,248,242,.94); border:1px solid rgba(198,154,82,.4);
+  box-shadow:0 14px 30px -16px rgba(58,29,43,.5);
+}
+.np-fp2-ribbon b { display:block; font-family:'Playfair Display', Georgia, serif; font-style:italic; font-weight:700; font-size:clamp(1.3rem, 2.2vw, 1.75rem); line-height:1.15; color:var(--fp-brown); }
+.np-fp2-ribbon span { display:block; margin-top:4px; font-size:clamp(.85rem, 1.2vw, 1rem); color:#3A2A30; }
+.np-fp2-ribbon em { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:4px; color:var(--fp-rose); }
+.np-fp2-ribbon em i { width:64px; height:1px; background:rgba(58,42,48,.35); }
+.np-fp2-lily-bl { position:absolute; z-index:3; left:-30%; bottom:-13%; width:50%; pointer-events:none; }
+
+/* Phones & tablets: card first, compact portrait after it */
+@media (max-width:1099px) {
+  .np-fp2-visual { order:2; width:min(86%, 340px); margin-top:10px; }
+  .np-fp2-lily-bl { left:-24%; bottom:-12%; width:40%; }
+  .np-fp2-ribbon { left:10%; right:6%; }
+  .np-fp2-petal.p3, .np-fp2-petal.p4, .np-fp2-petal.p5 { display:none; }
+}
+@media (min-width:1100px) {
+  .np-fp2-stage { display:grid; grid-template-columns:auto minmax(0,600px); gap:clamp(56px, 7vw, 120px); justify-content:center; align-items:center; }
+  .np-fp2-visual { width:auto; height:min(640px, calc(100vh - 68px - 120px)); min-height:480px; }
+  .np-fp2-card { width:100%; }
+}
+
+@keyframes npFpRise { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:none; } }
+@keyframes npFpFloat { 0%,100% { translate:0 0; } 50% { translate:0 -8px; } }
+@keyframes npFpInR { from { opacity:0; transform:translateX(28px); } to { opacity:1; transform:none; } }
+@keyframes npFpInL { from { opacity:0; transform:translateX(-28px); } to { opacity:1; transform:none; } }
+@keyframes npFpPop { from { transform:translate(-50%,-50%) scale(.6); opacity:0; } to { transform:translate(-50%,-50%) scale(1); opacity:1; } }
+@keyframes npFpShake { 0%,100% { transform:none; } 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+
+/* Short desktop screens: keep the whole card in view */
+@media (min-width:768px) and (max-height:780px) {
+  .np-fp2 { padding-top:56px; padding-bottom:24px; }
+  .np-fp2-card { padding-top:52px; padding-bottom:22px; }
+  .np-fp2-medal { width:72px; height:72px; }
+  .np-fp2-h1 { font-size:clamp(1.7rem, 2.6vw, 2.2rem); }
+  .np-fp2-lead { margin-top:8px; font-size:14.5px; }
+  .np-fp2-lotus { margin:8px auto 2px; }
+  .np-fp2-field { height:50px; }
+  .np-fp2-btn { margin-top:14px; height:50px; }
+  .np-fp2-ghost { height:48px; }
+  .np-fp2-or { margin:10px 0; }
+}
+/* Phones */
+@media (max-width:640px) {
+  .np-fp2 { align-items:flex-start; padding:60px 12px 36px; }
+  .np-fp2-card { border-radius:36px; padding-top:56px; }
+  .np-fp2-card::before { border-radius:29px; }
+  .np-fp2-medal { width:72px; height:72px; }
+  .np-fp2-arc { display:none; }
+  .np-fp2-lily-tr { width:130px; opacity:.85; }
+  .np-fp2-field input { font-size:16px; }
+  .np-fp2-text { min-height:44px; }
+  .np-fp2-eye { width:44px; height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .np-fp2-visual, .np-fp2-petal, .np-fp2-medal, .np-fp2-step.fwd, .np-fp2-step.back, .np-fp2-field.has-error, .np-fp2-otpwrap.has-error { animation:none !important; }
+  .np-fp2-btn, .np-fp2-progress i::after { transition:none; }
 }
